@@ -1,841 +1,1394 @@
-import json
-from datetime import date, datetime, time, timedelta
-import matplotlib.pyplot as plt
-import pandas as pd
 import streamlit as st
-
-SPREADSHEET_ID = "1RBiQ7QBOqKZbpvBTfsv9Qr8gqabMKK0X4df4QuK4yOw"
+import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="ときちかのすくすく日記 🎈",
+    page_title="ときちか日誌",
     page_icon="🧸",
-    layout="centered",
+    layout="wide",
+    initial_sidebar_state="collapsed",
 )
 
-# ==========================================
-# 🎨 サンプル風 ハッピー＆キッズ UI CSS
-# ==========================================
+# Streamlit側の余白・標準ヘッダーを極限まで削ってアプリ画面を主役にする
 st.markdown(
     """
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap');
-
-    html, body, [class*="css"], .stApp {
-        background-color: #FFFDF6 !important;
-        font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif !important;
-        color: #4A3525 !important;
-        font-size: 16px !important;
-    }
-
-    .block-container {
-        padding-top: 1.2rem !important;
-        padding-bottom: 3rem !important;
-        max-width: 680px !important;
-    }
-
-    .happy-header {
-        background: linear-gradient(135deg, #FFE066 0%, #FFB347 65%, #FF9E64 100%);
-        padding: 22px 18px;
-        border-radius: 26px;
-        text-align: center;
-        color: #4A2E1B;
-        border: 3px solid #FFF8DC;
-        box-shadow: 0 8px 20px rgba(255, 168, 76, 0.28);
-        margin-bottom: 18px;
-    }
-    .happy-header h1 {
-        margin: 0;
-        font-size: 1.85rem !important;
-        font-weight: 800 !important;
-        letter-spacing: 0.03em;
-        line-height: 1.35;
-        text-shadow: 0 1px 0 rgba(255,255,255,0.6);
-    }
-    .happy-sub-icons {
-        font-size: 1.35rem;
-        margin-top: 4px;
-    }
-    .age-badge {
-        display: inline-block;
-        background-color: #FFFFFF;
-        color: #E65100;
-        padding: 7px 18px;
-        border-radius: 999px;
-        font-weight: 800 !important;
-        font-size: 1.02rem !important;
-        margin-top: 12px;
-        box-shadow: 0 3px 8px rgba(180, 95, 20, 0.14);
-    }
-
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 6px;
-        background-color: #FFF3D1;
-        padding: 6px;
-        border-radius: 20px;
-        border: 2px solid #FFE082;
-    }
-    .stTabs [data-baseweb="tab"] {
-        height: auto !important;
-        padding: 10px 12px !important;
-        border-radius: 15px !important;
-        font-weight: 800 !important;
-        font-size: 0.98rem !important;
-        color: #6D4C41 !important;
-    }
-    .stTabs [aria-selected="true"] {
-        background-color: #FFFFFF !important;
-        color: #E65100 !important;
-        box-shadow: 0 3px 8px rgba(255, 152, 0, 0.2) !important;
-    }
-
-    .section-banner {
-        background: #FFF6DC;
-        border-left: 7px solid #FF9800;
-        border-radius: 14px;
-        padding: 11px 15px;
-        font-size: 1.25rem !important;
-        font-weight: 800 !important;
-        color: #4E342E;
-        margin: 14px 0 12px 0;
-    }
-    .sub-heading {
-        font-size: 1.12rem !important;
-        font-weight: 800 !important;
-        color: #5D4037;
-        margin: 12px 0 8px 0;
-    }
-
-    .happy-card {
-        background-color: #FFFFFF;
-        border: 2.5px solid #FFD54F;
-        border-radius: 22px;
-        padding: 16px 18px;
-        margin-bottom: 14px;
-        font-size: 1.05rem !important;
-        line-height: 1.6;
-        box-shadow: 0 5px 14px rgba(255, 183, 77, 0.14);
-    }
-    .copy-box {
-        background: #FFFDE7;
-        border: 2.5px dashed #FFA726;
-        border-radius: 20px;
-        padding: 16px;
-        margin: 12px 0;
-        font-size: 1.05rem !important;
-        box-shadow: 0 4px 10px rgba(255, 167, 38, 0.12);
-    }
-
-    label, .stRadio label p, .stCheckbox label p, .stSelectbox label p, .stTextInput label p, .stDateInput label p, .stNumberInput label p, .stMultiSelect label p {
-        font-size: 1.05rem !important;
-        font-weight: 700 !important;
-        color: #4E342E !important;
-    }
-    input, textarea {
-        font-size: 1.05rem !important;
-        border-radius: 14px !important;
-    }
-    div[data-baseweb="select"] > div {
-        border-radius: 14px !important;
-        min-height: 46px !important;
-        font-size: 1.05rem !important;
-    }
-
-    div.stButton > button {
-        background: linear-gradient(180deg, #FFA726 0%, #FB8C00 100%) !important;
-        color: #FFFFFF !important;
-        border: none !important;
-        border-radius: 999px !important;
-        padding: 12px 22px !important;
-        min-height: 50px !important;
-        font-size: 1.08rem !important;
-        font-weight: 800 !important;
-        box-shadow: 0 5px 0 #E65100, 0 8px 14px rgba(230, 81, 0, 0.22) !important;
-        transition: all 0.12s ease !important;
-    }
-    div.stButton > button:hover {
-        transform: translateY(-1px) !important;
-        filter: brightness(1.03);
-    }
-    div.stButton > button:active {
-        transform: translateY(3px) !important;
-        box-shadow: 0 2px 0 #E65100 !important;
-    }
-</style>
-""",
-    unsafe_allow_html=True,
-)
-
-
-# ==========================================
-# 🎂 月齢計算（2025年10月3日生まれ）
-# ==========================================
-def get_age_text(target_date: date | None = None) -> str:
-  birth = date(2025, 10, 3)
-  ref = target_date or date.today()
-  months = (ref.year - birth.year) * 12 + (ref.month - birth.month)
-  if ref.day < birth.day:
-    months -= 1
-  if months < 0:
-    return "👶 もうすぐお誕生"
-  years = months // 12
-  rem = months % 12
-  if years > 0:
-    return f"🎂 {years}歳{rem}ヶ月"
-  return f"👶 生後{months}ヶ月"
-
-
-# ==========================================
-# 📦 データ保存ヘルパー（秘密鍵なしで動作）
-# ==========================================
-SHEET_SCHEMAS = {
-    "meal_logs": [
-        "date",
-        "meal_type",
-        "category",
-        "food_name",
-        "amount_g",
-        "memo",
-        "created_at",
-    ],
-    "milk_logs": ["date", "time", "amount_ml", "created_at"],
-    "food_master": ["food_name", "category", "updated_at"],
-    "calendar_events": ["date", "event_title", "memo"],
-    "schedule_logs": ["date", "schedule_json", "quick_logs_json", "updated_at"],
-    "growth_logs": ["date", "height_cm", "weight_kg"],
-}
-
-
-def get_df(store_name: str, cols: list[str]) -> pd.DataFrame:
-  key = f"store_{store_name}"
-  if key not in st.session_state:
-    st.session_state[key] = pd.DataFrame(columns=cols)
-  return st.session_state[key]
-
-
-def add_record(store_name: str, cols: list[str], values: list):
-  key = f"store_{store_name}"
-  cur = get_df(store_name, cols)
-  new_row = pd.DataFrame([dict(zip(cols, values))])
-  st.session_state[key] = pd.concat([cur, new_row], ignore_index=True)
-
-
-# ==========================================
-# 🍽️ 食事カテゴリ自動振り分け
-# ==========================================
-DEFAULT_KEYWORDS = {
-    "主食": [
-        "ごはん",
-        "ご飯",
-        "おかゆ",
-        "軟飯",
-        "うどん",
-        "そうめん",
-        "パン",
-        "食パン",
-        "パスタ",
-        "オートミール",
-        "おやき",
-        "おにぎり",
-    ],
-    "デザート": [
-        "バナナ",
-        "りんご",
-        "いちご",
-        "みかん",
-        "ぶどう",
-        "キウイ",
-        "ヨーグルト",
-        "ゼリー",
-        "プリン",
-        "ボーロ",
-        "せんべい",
-        "おやつ",
-        "もも",
-        "スイカ",
-    ],
-    "おかず": [
-        "鶏",
-        "豚",
-        "牛",
-        "魚",
-        "鮭",
-        "しらす",
-        "カマス",
-        "豆腐",
-        "納豆",
-        "卵",
-        "たまご",
-        "ブロッコリー",
-        "にんじん",
-        "かぼちゃ",
-        "トマト",
-        "ほうれん草",
-        "スープ",
-        "味噌汁",
-        "シチュー",
-        "カレー",
-    ],
-}
-
-
-def classify_food(food_name: str, master_df: pd.DataFrame) -> str | None:
-  name = (food_name or "").strip()
-  if not name:
-    return None
-  if not master_df.empty and name in master_df["food_name"].astype(str).values:
-    return str(
-        master_df.loc[master_df["food_name"].astype(str) == name, "category"].iloc[
-            -1
-        ]
-    )
-  for cat, kws in DEFAULT_KEYWORDS.items():
-    for kw in kws:
-      if kw in name:
-        return cat
-  return None
-
-
-# ==========================================
-# 🏠 ヘッダー
-# ==========================================
-st.markdown(
-    f"""
-<div class="happy-header">
-    <h1>🧸 ときちかのすくすく日記</h1>
-    <div class="happy-sub-icons">🌈🎈☀️</div>
-    <div class="age-badge">{get_age_text()}（2025.10.3生）👨‍👩‍👦 ときちか専用</div>
-</div>
-""",
-    unsafe_allow_html=True,
-)
-
-meal_df = get_df("meal_logs", SHEET_SCHEMAS["meal_logs"])
-milk_df = get_df("milk_logs", SHEET_SCHEMAS["milk_logs"])
-master_df = get_df("food_master", SHEET_SCHEMAS["food_master"])
-event_df = get_df("calendar_events", SHEET_SCHEMAS["calendar_events"])
-sched_df = get_df("schedule_logs", SHEET_SCHEMAS["schedule_logs"])
-growth_df = get_df("growth_logs", SHEET_SCHEMAS["growth_logs"])
-
-g_options = ["なし"] + [f"{g}g" for g in range(10, 205, 5)]
-ml_options = [f"{ml}ml" for ml in range(10, 310, 10)]
-
-tab_cal, tab_meal, tab_sched, tab_growth, tab_photo = st.tabs([
-    "📅 カレンダー",
-    "🍽️ ごはん",
-    "🕒 スケジュール",
-    "📈 成長",
-    "📸 アルバム",
-])
-
-# ==========================================
-# 📅 タブ1：カレンダー（月・週表示＋イベント）
-# ==========================================
-with tab_cal:
-  st.markdown(
-      '<div class="section-banner">📅 カレンダー＆イベント</div>',
-      unsafe_allow_html=True,
-  )
-
-  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
-  view_mode = st.radio(
-      "表示モード", ["月表示", "週表示"], horizontal=True, key="cal_view_mode"
-  )
-  selected_cal_date = st.date_input(
-      "日付を選ぶ", value=date.today(), key="cal_selected_date"
-  )
-  sel_cal_str = selected_cal_date.strftime("%Y-%m-%d")
-  st.markdown("</div>", unsafe_allow_html=True)
-
-  st.markdown(
-      '<div class="sub-heading">🌟 イベント・記念日を追加</div>',
-      unsafe_allow_html=True,
-  )
-  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
-  ev_title = st.text_input(
-      "できごと（例：初めて歩いた！🎉）", key="ev_title_input"
-  )
-  ev_memo = st.text_input("ひとことメモ（任意）", key="ev_memo_input")
-  if st.button("イベントを保存する 📌", key="save_ev_btn", use_container_width=True):
-    if ev_title.strip():
-      add_record(
-          "calendar_events",
-          SHEET_SCHEMAS["calendar_events"],
-          [sel_cal_str, ev_title.strip(), ev_memo],
-      )
-      st.success("イベントを記録したよ！🎉")
-      st.rerun()
-    else:
-      st.warning("できごとを入力してね！")
-  st.markdown("</div>", unsafe_allow_html=True)
-
-  if view_mode == "月表示":
-    st.markdown(
-        f'<div class="sub-heading">🗓️ {selected_cal_date.strftime("%Y年%m月")} のイベント一覧</div>',
-        unsafe_allow_html=True,
-    )
-    ym_prefix = selected_cal_date.strftime("%Y-%m")
-    month_evs = (
-        event_df[event_df["date"].astype(str).str.startswith(ym_prefix)]
-        if not event_df.empty
-        else pd.DataFrame()
-    )
-    if month_evs.empty:
-      st.markdown(
-          '<div class="happy-card">この月のイベントはまだないよ 🌱</div>',
-          unsafe_allow_html=True,
-      )
-    else:
-      for _, r in month_evs.iterrows():
-        memo_val = str(r.get("memo", "")).strip()
-        memo_html = f"<br><span style='color:#795548;'>💬 {memo_val}</span>" if memo_val else ""
-        st.markdown(
-            f'<div class="happy-card">🌟 <b>{r["date"]}</b><br><span style="font-size:1.15rem;">{r["event_title"]}</span>{memo_html}</div>',
-            unsafe_allow_html=True,
-        )
-  else:
-    start_week = selected_cal_date - timedelta(days=selected_cal_date.weekday())
-    st.markdown(
-        f'<div class="sub-heading">📆 週表示（{start_week.strftime("%m/%d")} 〜'
-        f' {(start_week + timedelta(days=6)).strftime("%m/%d")}）</div>',
-        unsafe_allow_html=True,
-    )
-    for i in range(7):
-      d_cur = start_week + timedelta(days=i)
-      d_str = d_cur.strftime("%Y-%m-%d")
-      day_evs = (
-          event_df[event_df["date"].astype(str) == d_str]
-          if not event_df.empty
-          else pd.DataFrame()
-      )
-      day_meals = (
-          meal_df[meal_df["date"].astype(str) == d_str]
-          if not meal_df.empty
-          else pd.DataFrame()
-      )
-      ev_txt = (
-          " / ".join(day_evs["event_title"].astype(str).tolist())
-          if not day_evs.empty
-          else "イベントなし"
-      )
-      st.markdown(
-          f'<div class="happy-card"><span style="font-size:1.12rem;"><b>{d_cur.strftime("%m/%d (%a)")}</b></span><br>'
-          f'🍽️ {len(day_meals)}品 ｜ 🌟 {ev_txt}</div>',
-          unsafe_allow_html=True,
-      )
-
-# ==========================================
-# 🍽️ タブ2：ごはん・ミルク登録＆コピペ
-# ==========================================
-with tab_meal:
-  st.markdown(
-      '<div class="section-banner">🍽️ ごはん記録（朝・昼・夜・おやつ）</div>',
-      unsafe_allow_html=True,
-  )
-
-  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
-  m_col1, m_col2 = st.columns(2)
-  with m_col1:
-    meal_date = st.date_input("日付", value=date.today(), key="meal_date_val")
-  with m_col2:
-    meal_type = st.selectbox(
-        "時間帯",
-        ["朝ごはん", "昼ごはん", "夜ごはん", "おやつ"],
-        key="meal_type_val",
-    )
-
-  recent_foods = []
-  if not meal_df.empty:
-    for f in meal_df["food_name"].astype(str).iloc[::-1]:
-      f_clean = f.strip()
-      if f_clean and f_clean not in recent_foods:
-        recent_foods.append(f_clean)
-
-  picked_history = st.multiselect(
-      "🕒 直近で食べたものから選ぶ",
-      options=recent_foods,
-      placeholder="タップして複数選択できるよ",
-  )
-  st.markdown("</div>", unsafe_allow_html=True)
-
-  st.markdown(
-      '<div class="sub-heading">🥗 主食・おかず・デザート入力（5g刻み）</div>',
-      unsafe_allow_html=True,
-  )
-  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
-  c1, c2 = st.columns([3, 1])
-  with c1:
-    shushoku_name = st.text_input("🍚 主食", value="ごはん", key="shushoku_name")
-  with c2:
-    shushoku_amt = st.selectbox("主食の量", g_options, index=15, key="shushoku_amt")
-
-  c3, c4 = st.columns([3, 1])
-  with c3:
-    okazu_name = st.text_input("🥦 おかず", value="シチュー", key="okazu_name")
-  with c4:
-    okazu_amt = st.selectbox("おかずの量", g_options, index=19, key="okazu_amt")
-
-  c5, c6 = st.columns([3, 1])
-  with c5:
-    dessert_name = st.text_input("🍓 デザート", value="バナナ", key="dessert_name")
-  with c6:
-    dessert_amt = st.selectbox("デザートの量", g_options, index=5, key="dessert_amt")
-
-  extra_food = st.text_input(
-      "➕ 追加の食べ物（あれば「、」区切り）", placeholder="例：かぼちゃ、納豆"
-  )
-  meal_memo = st.text_input(
-      "📝 メモ（任意）", placeholder="例：完食！ご機嫌だった"
-  )
-  st.markdown("</div>", unsafe_allow_html=True)
-
-  candidate_pairs = [
-      (shushoku_name, shushoku_amt, "主食"),
-      (okazu_name, okazu_amt, "おかず"),
-      (dessert_name, dessert_amt, "デザート"),
-  ]
-  extra_list = [
-      x.strip() for x in extra_food.replace(",", "、").split("、") if x.strip()
-  ]
-  for ex in extra_list:
-    candidate_pairs.append((ex, "なし", None))
-
-  final_items = []
-  for fname, famt, hint_cat in candidate_pairs:
-    clean_n = fname.strip()
-    if not clean_n:
-      continue
-    auto_cat = classify_food(clean_n, master_df) or hint_cat
-    if auto_cat is None:
-      auto_cat = st.selectbox(
-          f"「{clean_n}」のカテゴリを選んでね",
-          ["主食", "おかず", "デザート"],
-          key=f"auto_cat_{clean_n}",
-      )
-    final_items.append((auto_cat, clean_n, famt))
-
-  for h_food in picked_history:
-    h_cat = classify_food(h_food, master_df) or "おかず"
-    final_items.append((h_cat, h_food, "なし"))
-
-  display_parts = [f"{cat} {name}" for cat, name, _ in final_items]
-  copy_str = " ".join([name for _, name, _ in final_items])
-
-  st.markdown('<div class="copy-box">', unsafe_allow_html=True)
-  st.markdown(
-      '<div class="sub-heading" style="margin-top:0;">📋 連絡帳コピペ用プレビュー</div>',
-      unsafe_allow_html=True,
-  )
-  for p in display_parts:
-    st.write(f"・{p}")
-  st.code(copy_str, language=None)
-  st.components.v1.html(
-      f"""
-      <button onclick="navigator.clipboard.writeText({json.dumps(copy_str)}); this.innerText='✅ コピーしたよ！';"
-      style="background:linear-gradient(180deg,#FFA726 0%,#FB8C00 100%);color:white;border:none;padding:10px 16px;border-radius:999px;font-weight:800;font-size:16px;cursor:pointer;width:100%;box-shadow:0 4px 0 #E65100;">
-      📋 ワンタップでコピー（{copy_str}）
-      </button>
-      """,
-      height=52,
-  )
-  st.markdown("</div>", unsafe_allow_html=True)
-
-  if st.button("🍽️ このごはんを記録する ✨", use_container_width=True):
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    d_str = meal_date.strftime("%Y-%m-%d")
-    for cat, name, amt in final_items:
-      add_record(
-          "meal_logs",
-          SHEET_SCHEMAS["meal_logs"],
-          [d_str, meal_type, cat, name, amt, meal_memo, now_str],
-      )
-      if master_df.empty or name not in master_df["food_name"].astype(str).values:
-        add_record(
-            "food_master", SHEET_SCHEMAS["food_master"], [name, cat, now_str]
-        )
-    st.balloons()
-    st.success("ごはんを記録したよ！🎉")
-    st.rerun()
-
-  st.markdown(
-      '<div class="sub-heading">🍼 ミルク記録（別枠・10ml刻み）</div>',
-      unsafe_allow_html=True,
-  )
-  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
-  mk1, mk2 = st.columns([2, 1])
-  with mk1:
-    milk_amt = st.selectbox("ミルク量", ml_options, index=15)
-  with mk2:
-    st.write("")
-    if st.button("🍼 ミルク保存", use_container_width=True):
-      now_dt = datetime.now()
-      add_record(
-          "milk_logs",
-          SHEET_SCHEMAS["milk_logs"],
-          [
-              now_dt.strftime("%Y-%m-%d"),
-              now_dt.strftime("%H:%M"),
-              milk_amt,
-              now_dt.strftime("%Y-%m-%d %H:%M:%S"),
-          ],
-      )
-      st.success(f"{now_dt.strftime('%H:%M')} に {milk_amt} を記録したよ！")
-      st.rerun()
-  st.markdown("</div>", unsafe_allow_html=True)
-
-# ==========================================
-# 🕒 タブ3：1日のタイムスケジュール（固定＋ドラッグ調整）
-# ==========================================
-with tab_sched:
-  st.markdown(
-      '<div class="section-banner">🕒 1日のタイムスケジュール</div>',
-      unsafe_allow_html=True,
-  )
-
-  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
-  sched_date = st.date_input(
-      "スケジュール日付", value=date.today(), key="sched_date_val"
-  )
-  is_weekend = sched_date.weekday() in [5, 6]
-  day_label = "休日・祝日" if is_weekend else "平日"
-  st.markdown(
-      f"📅 <b>{day_label}</b>の初期スケジュールをセット中。スライダーをドラッグして時間を調整できるよ！",
-      unsafe_allow_html=True,
-  )
-  st.markdown("</div>", unsafe_allow_html=True)
-
-  base_items: list[tuple[str, str, time]] = [
-      ("🛌 起床", "wakeup", time(6, 30)),
-      ("🍽️ 朝食", "breakfast", time(7, 0)),
-  ]
-  if not is_weekend:
-    base_items.append(("🎒 登園", "drop_off", time(8, 0)))
-  else:
-    base_items.append(("🍱 昼食", "lunch", time(12, 0)))
-  if not is_weekend:
-    base_items.append(("👋 降園", "pick_up", time(17, 15)))
-  base_items.extend([
-      ("🛁 お風呂", "bath", time(18, 0)),
-      ("🍽️ 夕食", "dinner", time(18, 30)),
-      ("💤 就寝", "sleep", time(20, 0)),
-  ])
-
-  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
-  adjusted_times = {}
-  for label, key_id, default_t in base_items:
-    adjusted_times[label] = st.slider(
-        label,
-        min_value=time(5, 0),
-        max_value=time(23, 0),
-        value=default_t,
-        step=timedelta(minutes=5),
-        key=f"slider_{key_id}_{sched_date}",
-    )
-  st.markdown("</div>", unsafe_allow_html=True)
-
-  st.markdown(
-      '<div class="sub-heading">⚡️ おしっこ・うんち・保湿クイック記録</div>',
-      unsafe_allow_html=True,
-  )
-  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
-  q_key = f"quick_logs_{sched_date}"
-  if q_key not in st.session_state:
-    st.session_state[q_key] = []
-
-  q1, q2, q3 = st.columns(3)
-  now_hm = datetime.now().strftime("%H:%M")
-  if q1.button(f"🚽 おしっこ\n({now_hm})", use_container_width=True):
-    st.session_state[q_key].append(f"{now_hm} 🚽 おしっこ")
-  if q2.button(f"💩 うんち\n({now_hm})", use_container_width=True):
-    st.session_state[q_key].append(f"{now_hm} 💩 うんち")
-  if q3.button(f"🧴 保湿\n({now_hm})", use_container_width=True):
-    st.session_state[q_key].append(f"{now_hm} 🧴 保湿")
-
-  if st.session_state[q_key]:
-    st.markdown("<hr>", unsafe_allow_html=True)
-    for item in st.session_state[q_key]:
-      st.write(f"・{item}")
-  st.markdown("</div>", unsafe_allow_html=True)
-
-  if st.button("💾 スケジュールを保存する", use_container_width=True):
-    sched_payload = {k: v.strftime("%H:%M") for k, v in adjusted_times.items()}
-    add_record(
-        "schedule_logs",
-        SHEET_SCHEMAS["schedule_logs"],
-        [
-            sched_date.strftime("%Y-%m-%d"),
-            json.dumps(sched_payload, ensure_ascii=False),
-            json.dumps(st.session_state[q_key], ensure_ascii=False),
-            datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        ],
-    )
-    st.success("タイムスケジュールを記録したよ！✨")
-
-# ==========================================
-# 📈 タブ4：身長・体重＆成長曲線グラフ
-# ==========================================
-with tab_growth:
-  st.markdown(
-      '<div class="section-banner">📈 身長・体重＆成長曲線（男の子 0〜2歳）</div>',
-      unsafe_allow_html=True,
-  )
-
-  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
-  g_col1, g_col2, g_col3 = st.columns(3)
-  with g_col1:
-    g_date = st.date_input("測定日", value=date.today(), key="growth_date_val")
-  with g_col2:
-    g_height = st.number_input(
-        "身長 (cm)",
-        min_value=40.0,
-        max_value=110.0,
-        value=76.5,
-        step=0.1,
-        format="%.1f",
-    )
-  with g_col3:
-    g_weight = st.number_input(
-        "体重 (kg)",
-        min_value=2.0,
-        max_value=25.0,
-        value=10.20,
-        step=0.05,
-        format="%.2f",
-    )
-
-  if st.button("📏 測定値を記録する", use_container_width=True):
-    add_record(
-        "growth_logs",
-        SHEET_SCHEMAS["growth_logs"],
-        [g_date.strftime("%Y-%m-%d"), g_height, g_weight],
-    )
-    st.success("身長・体重を記録したよ！🌱")
-    st.rerun()
-  st.markdown("</div>", unsafe_allow_html=True)
-
-  std_df = pd.DataFrame({
-      "month": [0, 1, 2, 3, 6, 9, 12, 15, 18, 21, 24],
-      "h_min": [
-          44.0,
-          50.0,
-          54.0,
-          57.5,
-          63.5,
-          67.5,
-          70.5,
-          73.5,
-          76.5,
-          79.5,
-          82.0,
-      ],
-      "h_max": [
-          52.5,
-          58.5,
-          63.0,
-          66.5,
-          73.0,
-          77.5,
-          80.5,
-          84.0,
-          87.5,
-          90.5,
-          93.5,
-      ],
-      "w_min": [2.1, 3.0, 4.4, 5.1, 6.4, 7.2, 7.8, 8.3, 8.8, 9.3, 9.7],
-      "w_max": [4.3, 5.8, 7.3, 8.3, 9.9, 10.9, 11.6, 12.3, 13.0, 13.7, 14.5],
-  })
-
-  birth_d = date(2025, 10, 3)
-  plot_rows = []
-  if not growth_df.empty:
-    for _, r in growth_df.iterrows():
-      try:
-        d_obj = datetime.strptime(str(r["date"])[:10], "%Y-%m-%d").date()
-        m_val = (d_obj.year - birth_d.year) * 12 + (
-            d_obj.month - birth_d.month
-        ) - (1 if d_obj.day < birth_d.day else 0)
-        plot_rows.append({
-            "month": max(0, m_val),
-            "height": float(r["height_cm"]),
-            "weight": float(r["weight_kg"]),
-        })
-      except Exception:
-        pass
-  cur_m = (g_date.year - birth_d.year) * 12 + (g_date.month - birth_d.month) - (
-      1 if g_date.day < birth_d.day else 0
-  )
-  plot_rows.append(
-      {"month": max(0, cur_m), "height": g_height, "weight": g_weight}
-  )
-  my_plot_df = pd.DataFrame(plot_rows).sort_values("month")
-
-  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
-  fig, (ax_h, ax_w) = plt.subplots(2, 1, figsize=(6.5, 6.5), dpi=130)
-  fig.patch.set_facecolor("#FFFDF6")
-
-  ax_h.fill_between(
-      std_df["month"],
-      std_df["h_min"],
-      std_df["h_max"],
-      color="#FFB74D",
-      alpha=0.22,
-      label="身長標準範囲 (3-97%)",
-  )
-  ax_h.plot(
-      my_plot_df["month"],
-      my_plot_df["height"],
-      marker="o",
-      color="#FF7043",
-      linewidth=2.2,
-      label="ときちか",
-  )
-  ax_h.set_title("身長 (cm)")
-  ax_h.set_xlim(0, 24)
-  ax_h.grid(True, linestyle=":", alpha=0.5)
-  ax_h.legend(loc="upper left")
-
-  ax_w.fill_between(
-      std_df["month"],
-      std_df["w_min"],
-      std_df["w_max"],
-      color="#64B5F6",
-      alpha=0.22,
-      label="体重標準範囲 (3-97%)",
-  )
-  ax_w.plot(
-      my_plot_df["month"],
-      my_plot_df["weight"],
-      marker="s",
-      color="#1E88E5",
-      linewidth=2.2,
-      label="ときちか",
-  )
-  ax_w.set_title("体重 (kg)")
-  ax_w.set_xlabel("月齢（ヶ月）")
-  ax_w.set_xlim(0, 24)
-  ax_w.grid(True, linestyle=":", alpha=0.5)
-  ax_w.legend(loc="upper left")
-
-  plt.tight_layout()
-  st.pyplot(fig)
-  st.markdown("</div>", unsafe_allow_html=True)
-
-# ==========================================
-# 📸 タブ5：Googleフォト（ときちかアルバム）
-# ==========================================
-with tab_photo:
-  st.markdown(
-      '<div class="section-banner">📸 ときちかアルバム（Googleフォト連携）</div>',
-      unsafe_allow_html=True,
-  )
-  st.markdown(
-      """
-    <div class="happy-card">
-        <b>Googleフォトの「ときちか」アルバム連携エリア</b><br>
-        下のボタンからGoogleフォトをすぐ開けるよ！
-    </div>
+    <style>
+        #MainMenu, footer, header { visibility: hidden; height: 0; }
+        .stApp { background-color: #FFFBF4; }
+        .block-container {
+            padding: 0.4rem 0 0 0 !important;
+            max-width: 100% !important;
+        }
+        iframe {
+            border: none !important;
+            width: 100% !important;
+            display: block !important;
+        }
+    </style>
     """,
-      unsafe_allow_html=True,
-  )
-  st.link_button(
-      "📱 Googleフォトを開く", "https://photos.google.com/", use_container_width=True
-  )
+    unsafe_allow_html=True,
+)
+
+APP_HTML = r"""
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFFBF4;
+    --card: #FFFFFF;
+    --ink: #3E2F26;
+    --muted: #8C7A6B;
+    --line: #F0E4D4;
+    --accent: #FF964F;
+    --accent-dark: #E87A30;
+    --yellow: #FFD966;
+    --mint: #7ED6A5;
+    --pink: #FF9EB5;
+    --sky: #7CC6FE;
+    --lavender: #B8A4F8;
+    --shadow: 0 6px 18px rgba(120, 82, 45, 0.08);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'M PLUS Rounded 1c', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    overflow-x: hidden;
+  }
+
+  /* 全体レイアウト：左に付箋タブ、右にメイン画面 */
+  .app-shell {
+    display: flex;
+    min-height: 100vh;
+    max-width: 560px;
+    margin: 0 auto;
+    padding-top: 14px;
+    position: relative;
+  }
+
+  /* ① 左側の付箋タブ */
+  .sticky-nav {
+    position: fixed;
+    left: max(0px, calc(50% - 280px));
+    top: 78px;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .sticky-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    cursor: pointer;
+    padding: 10px 8px 10px 10px;
+    border-radius: 0 14px 14px 0;
+    width: 44px;
+    overflow: hidden;
+    white-space: nowrap;
+    color: var(--ink);
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 12px;
+    box-shadow: 2px 3px 8px rgba(90, 60, 30, 0.12);
+    transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s, transform 0.15s;
+  }
+  .sticky-tab svg { flex-shrink: 0; width: 22px; height: 22px; }
+  .sticky-tab .tab-label {
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+  .sticky-tab.active {
+    width: 108px;
+    padding-right: 12px;
+    box-shadow: 4px 5px 14px rgba(90, 60, 30, 0.18);
+    transform: translateX(0);
+  }
+  .sticky-tab.active .tab-label { opacity: 1; }
+  .sticky-tab[data-tab="cal"]    { background: #FFE28A; }
+  .sticky-tab[data-tab="meal"]   { background: #FFB997; }
+  .sticky-tab[data-tab="sched"]  { background: #A8E6CF; }
+  .sticky-tab[data-tab="growth"] { background: #A9D6FF; }
+  .sticky-tab[data-tab="photo"]  { background: #FBC2D9; }
+
+  /* メイン領域（左の付箋分の余白を確保） */
+  .main-area {
+    flex: 1;
+    width: 100%;
+    padding: 0 12px 92px 54px;
+  }
+
+  /* ② コンパクトで見切れないヘッダー */
+  .top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(135deg, #FFE484 0%, #FFB76B 100%);
+    border-radius: 18px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 12px rgba(255, 160, 80, 0.22);
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .header-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #4A2D16;
+    letter-spacing: 0.03em;
+    margin: 0;
+  }
+  .age-pill {
+    background: rgba(255, 255, 255, 0.92);
+    color: #C85A17;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* 共通カード・見出し・ボタン */
+  .card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--line);
+  }
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink);
+    margin: 0 0 10px 0;
+  }
+  .btn-primary {
+    width: 100%;
+    border: none;
+    background: linear-gradient(180deg, #FFA559 0%, #F27D32 100%);
+    color: #fff;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 14px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(242, 125, 50, 0.28);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-primary:active { transform: translateY(1px); }
+  .btn-soft {
+    border: 1.5px solid var(--line);
+    background: #FFF9F0;
+    color: var(--ink);
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .seg-group {
+    display: flex;
+    background: #F6EFE6;
+    border-radius: 12px;
+    padding: 3px;
+    gap: 3px;
+    margin-bottom: 10px;
+  }
+  .seg-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 7px 4px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .seg-btn.active {
+    background: #fff;
+    color: var(--accent-dark);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+  .field-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .text-input, .select-only {
+    width: 100%;
+    height: 40px;
+    border: 1.5px solid #EADBC8;
+    border-radius: 11px;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    background: #FFFEFC;
+    outline: none;
+  }
+  .text-input:focus, .select-only:focus { border-color: var(--accent); }
+  .select-only {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238C7A6B' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn 0.18s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ③ TimeTree風 月間カレンダー */
+  .cal-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .cal-month-label {
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  .cal-dow {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 4px 0;
+    color: var(--muted);
+  }
+  .cal-dow.sun { color: #E56B6F; }
+  .cal-dow.sat { color: #5B9BD5; }
+  .cal-cell {
+    min-height: 62px;
+    background: #FFFDF9;
+    border: 1px solid #F2E7D8;
+    border-radius: 10px;
+    padding: 3px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: hidden;
+  }
+  .cal-cell.other { opacity: 0.35; }
+  .cal-cell.today { border: 1.5px solid var(--accent); background: #FFF5EA; }
+  .cal-cell.selected { border: 2px solid #E87A30; box-shadow: 0 0 0 2px rgba(255,150,79,0.2); }
+  .cal-day-num {
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.1;
+    padding-left: 2px;
+  }
+  .cal-day-num.sun { color: #E56B6F; }
+  .cal-day-num.sat { color: #5B9BD5; }
+  .tt-pill {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tt-pill.ev { background: #FF8C69; }
+  .tt-pill.meal { background: #74C69D; }
+  .tt-pill.grow { background: #64B5F6; }
+
+  /* 週表示 */
+  .week-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 12px;
+    background: #FFFDF9;
+    border: 1px solid var(--line);
+    margin-bottom: 6px;
+    cursor: pointer;
+  }
+  .week-row.selected { border: 2px solid var(--accent); background: #FFF6EC; }
+  .week-date-box {
+    width: 44px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  /* ④ ごはん・コピペ・履歴チップ */
+  .meal-row {
+    display: grid;
+    grid-template-columns: 1fr 86px;
+    gap: 8px;
+    align-items: end;
+    margin-bottom: 8px;
+  }
+  .chip-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .food-chip {
+    border: 1px solid #ECD9C4;
+    background: #FFF8EE;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .food-chip:active { background: #FFE2BD; }
+  .copy-card {
+    background: #FFFDF2;
+    border: 1.5px dashed #FFB463;
+    border-radius: 14px;
+    padding: 12px;
+    margin: 10px 0;
+  }
+  .copy-preview-lines {
+    font-size: 12px;
+    line-height: 1.7;
+    margin-bottom: 8px;
+  }
+  .copy-result-bar {
+    background: #FFFFFF;
+    border: 1px solid #F0DFC8;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #C85A17;
+    margin-bottom: 8px;
+    word-break: break-all;
+  }
+
+  /* ⑥ ぴよログ風 24時間スケジュール */
+  .piyo-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .sum-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #FFF9F0;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .piyo-board {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 8px;
+    background: #FFFFFF;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 10px 8px;
+    box-shadow: var(--shadow);
+  }
+  .hour-rail {
+    position: relative;
+    border-right: 1px solid #EFE4D6;
+    padding-right: 4px;
+  }
+  .hour-slot {
+    height: 22px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    position: relative;
+  }
+  .sleep-bar {
+    position: absolute;
+    left: 0;
+    width: 16px;
+    background: rgba(164, 152, 245, 0.35);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .rail-dots {
+    display: flex;
+    gap: 2px;
+    margin-left: auto;
+  }
+  .rail-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .timeline-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 530px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .tl-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: #FFFDF9;
+    border: 1px solid #F3E8D8;
+    cursor: pointer;
+  }
+  .tl-item:active { background: #FFF2E0; }
+  .tl-time {
+    font-size: 13px;
+    font-weight: 800;
+    color: #5A4636;
+    width: 42px;
+    flex-shrink: 0;
+  }
+  .tl-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .tl-body { flex: 1; min-width: 0; }
+  .tl-title { font-size: 13px; font-weight: 800; }
+  .tl-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ぴよログ風 クイック記録バー */
+  .quick-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .quick-btn {
+    border: none;
+    background: #fff;
+    border-radius: 14px;
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(100, 70, 40, 0.08);
+    border: 1px solid var(--line);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .quick-btn:active { transform: scale(0.95); }
+
+  /* モーダル（時刻調整・イベント編集） */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(50, 35, 25, 0.42);
+    z-index: 90;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff;
+    width: 100%;
+    max-width: 360px;
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.2);
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  /* トースト通知 */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #3E2F26;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ① 左側の付箋タブ -->
+  <nav class="sticky-nav" id="stickyNav">
+    <button class="sticky-tab active" data-tab="cal" onclick="switchTab('cal')">
+      <span class="ico" data-svg="cal"></span><span class="tab-label">カレンダー</span>
+    </button>
+    <button class="sticky-tab" data-tab="meal" onclick="switchTab('meal')">
+      <span class="ico" data-svg="meal"></span><span class="tab-label">ごはん</span>
+    </button>
+    <button class="sticky-tab" data-tab="sched" onclick="switchTab('sched')">
+      <span class="ico" data-svg="clock"></span><span class="tab-label">タイム</span>
+    </button>
+    <button class="sticky-tab" data-tab="growth" onclick="switchTab('growth')">
+      <span class="ico" data-svg="growth"></span><span class="tab-label">成長曲線</span>
+    </button>
+    <button class="sticky-tab" data-tab="photo" onclick="switchTab('photo')">
+      <span class="ico" data-svg="photo"></span><span class="tab-label">アルバム</span>
+    </button>
+  </nav>
+
+  <main class="main-area">
+    <!-- ② スリムヘッダー -->
+    <header class="top-header">
+      <div class="header-left">
+        <span class="ico" data-svg="bear"></span>
+        <h1 class="header-title">ときちか日誌</h1>
+      </div>
+      <div class="age-pill" id="ageBadge"></div>
+    </header>
+
+    <!-- ③ カレンダー画面（TimeTree風） -->
+    <section id="page-cal" class="page active">
+      <div class="card">
+        <div class="seg-group">
+          <button class="seg-btn active" id="btnViewMonth" onclick="setCalMode('month')">月表示</button>
+          <button class="seg-btn" id="btnViewWeek" onclick="setCalMode('week')">週表示</button>
+        </div>
+        <div class="cal-nav">
+          <button class="btn-soft" onclick="shiftCal(-1)">前へ</button>
+          <div class="cal-month-label" id="calTitle"></div>
+          <button class="btn-soft" onclick="shiftCal(1)">次へ</button>
+        </div>
+        <div id="calContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span class="ico" data-svg="star"></span>
+          <span id="selectedDayLabel"></span> のイベント・記録
+        </div>
+        <div id="selectedDayList" style="margin-bottom:10px;"></div>
+        <label class="field-label">記念日・イベントを追加（例：初めて歩いた！）</label>
+        <div style="display:flex; gap:6px;">
+          <input id="eventInput" class="text-input" placeholder="できごとを入力" />
+          <button class="btn-primary" style="width:auto; padding:0 16px;" onclick="addEvent()">追加</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ ごはん・ミルク画面 -->
+    <section id="page-meal" class="page">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <div class="section-title" style="margin:0;"><span class="ico" data-svg="meal"></span>ごはん記録</div>
+          <input type="date" id="mealDate" class="text-input" style="width:142px; height:34px; font-size:12px;" onchange="renderMealHistory()" />
+        </div>
+        <div class="seg-group">
+          <button class="seg-btn active" data-mtype="朝ごはん" onclick="setMealType('朝ごはん')">朝</button>
+          <button class="seg-btn" data-mtype="昼ごはん" onclick="setMealType('昼ごはん')">昼</button>
+          <button class="seg-btn" data-mtype="夜ごはん" onclick="setMealType('夜ごはん')">夜</button>
+          <button class="seg-btn" data-mtype="おやつ" onclick="setMealType('おやつ')">おやつ</button>
+        </div>
+
+        <!-- 主食 -->
+        <div class="meal-row">
+          <div>
+            <label class="field-label">主食</label>
+            <input id="inMain" class="text-input" value="ごはん" oninput="updateCopyPreview()" placeholder="例：軟飯、うどん" />
+          </div>
+          <div>
+            <label class="field-label">量（選択のみ）</label>
+            <select id="selMainG" class="select-only" onchange="updateCopyPreview()"></select>
+          </div>
+        </div>
+        <!-- おかず -->
+        <div class="meal-row">
+          <div>
+            <label class="field-label">おかず</label>
+            <input id="inSide" class="text-input" value="シチュー" oninput="updateCopyPreview()" placeholder="例：鮭、豆腐" />
+          </div>
+          <div>
+            <label class="field-label">量（選択のみ）</label>
+            <select id="selSideG" class="select-only" onchange="updateCopyPreview()"></select>
+          </div>
+        </div>
+        <!-- デザート -->
+        <div class="meal-row">
+          <div>
+            <label class="field-label">デザート</label>
+            <input id="inDessert" class="text-input" value="バナナ" oninput="updateCopyPreview()" placeholder="例：いちご、ヨーグルト" />
+          </div>
+          <div>
+            <label class="field-label">量（選択のみ）</label>
+            <select id="selDessertG" class="select-only" onchange="updateCopyPreview()"></select>
+          </div>
+        </div>
+
+        <!-- 直近順の履歴チップ -->
+        <div style="margin-top:8px;">
+          <span class="field-label">直近で食べたもの（タップで自動振り分け入力）</span>
+          <div class="chip-wrap" id="recentChips"></div>
+        </div>
+
+        <!-- コピペエリア -->
+        <div class="copy-card">
+          <div class="section-title" style="margin-bottom:6px;"><span class="ico" data-svg="copy"></span>連絡帳コピペ</div>
+          <div class="copy-preview-lines" id="copyPreviewLines"></div>
+          <div class="copy-result-bar" id="copyResultText"></div>
+          <button class="btn-primary" onclick="copyMealText()">ワンタップでコピー</button>
+        </div>
+
+        <button class="btn-primary" style="background:linear-gradient(180deg,#6FCF97 0%,#49B675 100%); box-shadow:0 4px 10px rgba(73,182,117,0.28);" onclick="saveMeal()">
+          このごはんを記録する
+        </button>
+      </div>
+
+      <!-- ミルク別枠（10ml刻み・選択のみ） -->
+      <div class="card">
+        <div class="section-title"><span class="ico" data-svg="milk"></span>ミルク（10ml刻み・選択のみ）</div>
+        <div style="display:grid; grid-template-columns: 1fr 110px; gap:8px; align-items:end;">
+          <div>
+            <label class="field-label">ミルク量</label>
+            <select id="selMilkMl" class="select-only"></select>
+          </div>
+          <button class="btn-primary" onclick="saveMilk()">記録</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⑥ ぴよログ風 タイムスケジュール画面 -->
+    <section id="page-sched" class="page">
+      <div class="card" style="padding:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <div class="section-title" style="margin:0;"><span class="ico" data-svg="clock"></span>1日のタイムライン</div>
+          <input type="date" id="schedDate" class="text-input" style="width:142px; height:34px; font-size:12px;" onchange="renderSchedule()" />
+        </div>
+        <div class="piyo-summary" id="piyoSummary"></div>
+        <div class="piyo-board">
+          <div class="hour-rail" id="hourRail"></div>
+          <div class="timeline-list" id="timelineList"></div>
+        </div>
+        <div class="quick-bar">
+          <button class="quick-btn" onclick="quickAdd('pee')"><span class="ico" data-svg="pee"></span>おしっこ</button>
+          <button class="quick-btn" onclick="quickAdd('poop')"><span class="ico" data-svg="poop"></span>うんち</button>
+          <button class="quick-btn" onclick="quickAdd('lotion')"><span class="ico" data-svg="lotion"></span>保湿</button>
+          <button class="quick-btn" onclick="quickAdd('milk')"><span class="ico" data-svg="milk"></span>ミルク</button>
+          <button class="quick-btn" onclick="openAddCustomSched()"><span class="ico" data-svg="plus"></span>追加</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 成長曲線画面 -->
+    <section id="page-growth" class="page">
+      <div class="card">
+        <div class="section-title"><span class="ico" data-svg="growth"></span>身長・体重を記録</div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
+          <div>
+            <label class="field-label">測定日</label>
+            <input type="date" id="growDate" class="text-input" />
+          </div>
+          <div>
+            <label class="field-label">身長 (cm)</label>
+            <input type="number" step="0.1" id="growH" class="text-input" value="76.5" />
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 110px; gap:8px; align-items:end;">
+          <div>
+            <label class="field-label">体重 (kg)</label>
+            <input type="number" step="0.05" id="growW" class="text-input" value="10.20" />
+          </div>
+          <button class="btn-primary" onclick="saveGrowth()">保存</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title"><span class="ico" data-svg="growth"></span>男の子 成長曲線（0〜2歳）</div>
+        <div id="growthSvgWrap"></div>
+      </div>
+    </section>
+
+    <!-- アルバム画面 -->
+    <section id="page-photo" class="page">
+      <div class="card">
+        <div class="section-title"><span class="ico" data-svg="photo"></span>Googleフォト（ときちかアルバム）</div>
+        <p style="font-size:12px; color:var(--muted); margin:0 0 12px 0; line-height:1.6;">
+          Googleフォトのアルバムをワンタップで開きます。カレンダーの日付と合わせて思い出を振り返れます。
+        </p>
+        <a href="https://photos.google.com/" target="_blank" rel="noopener" style="text-decoration:none;">
+          <button class="btn-primary">Googleフォトを開く</button>
+        </a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 時刻編集モーダル -->
+<div class="modal-backdrop" id="schedModal">
+  <div class="modal-box">
+    <div class="section-title" id="modalTitle">時刻を変更</div>
+    <label class="field-label">時刻（5分刻み・選択のみ）</label>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+      <select id="modalHour" class="select-only"></select>
+      <select id="modalMin" class="select-only"></select>
+    </div>
+    <label class="field-label">項目名</label>
+    <input id="modalLabel" class="text-input" style="margin-bottom:8px;" />
+    <label class="field-label">メモ（任意）</label>
+    <input id="modalNote" class="text-input" placeholder="例：ご機嫌だった" />
+    <div class="modal-actions">
+      <button class="btn-soft" style="flex:1; color:#D64545;" id="modalDelBtn" onclick="deleteSchedItem()">削除</button>
+      <button class="btn-soft" style="flex:1;" onclick="closeModal()">閉じる</button>
+      <button class="btn-primary" style="flex:1.4;" onclick="confirmSchedModal()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==========================================
+// ⑦ オリジナルフラットSVGアイコン集（絵文字不使用）
+// ==========================================
+const SVGS = {
+  bear: `<svg viewBox="0 0 32 32" width="24" height="24"><circle cx="9" cy="9" r="4.5" fill="#C68642"/><circle cx="23" cy="9" r="4.5" fill="#C68642"/><circle cx="16" cy="17" r="10" fill="#D99B5E"/><ellipse cx="16" cy="20" rx="4.5" ry="3.5" fill="#FCE5CD"/><circle cx="12.5" cy="15" r="1.4" fill="#3E2F26"/><circle cx="19.5" cy="15" r="1.4" fill="#3E2F26"/><circle cx="16" cy="18.5" r="1.5" fill="#5A3A22"/></svg>`,
+  cal: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4.5" width="18" height="16.5" rx="4" fill="#FFF" stroke="#C98A00" stroke-width="2"/><path d="M3 9.5h18" stroke="#C98A00" stroke-width="2"/><path d="M8 2.5v3.5M16 2.5v3.5" stroke="#C98A00" stroke-width="2.2" stroke-linecap="round"/><rect x="7" y="12.5" width="3.2" height="3.2" rx="0.8" fill="#FF964F"/><rect x="13.5" y="12.5" width="3.2" height="3.2" rx="0.8" fill="#7ED6A5"/></svg>`,
+  meal: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#FFF" stroke="#D96B27" stroke-width="2"/><path d="M9 7v10M7.2 7v3.5c0 1 .8 1.8 1.8 1.8s1.8-.8 1.8-1.8V7" stroke="#D96B27" stroke-width="1.8" stroke-linecap="round"/><path d="M15.2 7c1.4 0 2.2 1.2 2.2 2.8s-.8 2.8-2.2 2.8V17" stroke="#D96B27" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  clock: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#FFF" stroke="#2D9C6B" stroke-width="2"/><path d="M12 7v5.2l3.4 2" stroke="#2D9C6B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  growth: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" fill="#FFF" stroke="#2B82C9" stroke-width="2"/><path d="M6.5 16l3.5-4 3 2.5 4.5-6" stroke="#2B82C9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  photo: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="4" fill="#FFF" stroke="#C94B80" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="#FBC2D9" stroke="#C94B80" stroke-width="1.8"/><circle cx="17.2" cy="8.2" r="1" fill="#C94B80"/></svg>`,
+  star: `<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="#FFB830"/></svg>`,
+  copy: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><rect x="8" y="8" width="12" height="13" rx="2.5" stroke="#D96B27" stroke-width="2" fill="#FFF"/><path d="M5 16H4.5A2.5 2.5 0 012 13.5v-9A2.5 2.5 0 014.5 2h9A2.5 2.5 0 0116 4.5V5" stroke="#D96B27" stroke-width="2"/></svg>`,
+  milk: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="8" y="7" width="8" height="14" rx="3" fill="#FFF" stroke="#F08A24" stroke-width="1.8"/><path d="M9.5 7V5a2.5 2.5 0 015 0v2" stroke="#F08A24" stroke-width="1.8"/><path d="M10 12h4M10 15.5h4" stroke="#F08A24" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  pee: `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3.5C12 3.5 6 10.5 6 14.8a6 6 0 0012 0C18 10.5 12 3.5 12 3.5z" fill="#7CE0C3" stroke="#269A7B" stroke-width="1.8"/><circle cx="10" cy="15" r="1.2" fill="#FFF"/></svg>`,
+  poop: `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 19.5h12c1.2 0 2-.9 2-2s-.8-2-2-2h-.6c.7-.6 1-1.3 1-2.1 0-1.3-1-2.4-2.4-2.4h-.4c.4-.6.6-1.2.6-1.8 0-1.5-1.3-2.7-3-2.7-.3 0-.6 0-.9.1.4-1-.1-2-1-2.6-.1 1.4-1.3 2.5-2.7 2.5-1.5 0-2.6 1.1-2.6 2.5 0 .7.3 1.4.8 1.9h-.4c-1.4 0-2.4 1.1-2.4 2.4 0 .8.4 1.5 1 2.1H6c-1.2 0-2 .9-2 2s.8 2 2 2z" fill="#D9A05B" stroke="#8C5A24" stroke-width="1.5"/></svg>`,
+  lotion: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="7" y="8" width="10" height="12" rx="3" fill="#FFF3B0" stroke="#D99B00" stroke-width="1.8"/><path d="M12 8V4.5M9.5 4.5h5" stroke="#D99B00" stroke-width="2" stroke-linecap="round"/></svg>`,
+  wake: `<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="5" fill="#FFD166"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" stroke="#F4A261" stroke-width="2" stroke-linecap="round"/></svg>`,
+  sleep: `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M17.5 14.5A6.5 6.5 0 019.5 6.5a6.5 6.5 0 108 8z" fill="#9D8DF1"/></svg>`,
+  bath: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4 12h16v2.5a4.5 4.5 0 01-4.5 4.5h-7A4.5 4.5 0 014 14.5V12z" fill="#90E0EF" stroke="#0077B6" stroke-width="1.8"/><circle cx="9" cy="8.5" r="1.5" fill="#90E0EF"/><circle cx="13" cy="7" r="2" fill="#90E0EF"/></svg>`,
+  school: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><rect x="5" y="7" width="14" height="13" rx="3" fill="#FFADAD" stroke="#D64545" stroke-width="1.8"/><path d="M9 7V5.5a3 3 0 016 0V7" stroke="#D64545" stroke-width="1.8"/></svg>`,
+  plus: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none"><circle cx="12" cy="12" r="9" fill="#FFF3E0" stroke="#F27D32" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="#F27D32" stroke-width="2.2" stroke-linecap="round"/></svg>`
+};
+
+function hydrateIcons() {
+  document.querySelectorAll('.ico[data-svg]').forEach(el => {
+    const key = el.getAttribute('data-svg');
+    if (SVGS[key]) el.innerHTML = SVGS[key];
+  });
+}
+
+// ==========================================
+// 状態管理（localStorage自動保存）
+// ==========================================
+const BIRTH = new Date(2025, 9, 3); // 2025-10-03
+const STORAGE_KEY = 'tokichika_nisshi_v1';
+
+const DEFAULT_KEYWORDS = {
+  main: ['ごはん','ご飯','おかゆ','軟飯','うどん','そうめん','パン','食パン','パスタ','おやき','おにぎり','米粉パン'],
+  dessert: ['バナナ','りんご','いちご','みかん','ぶどう','ヨーグルト','ゼリー','プリン','ボーロ','せんべい','おやつ'],
+  side: ['シチュー','鮭','しらす','カマス','豆腐','納豆','卵','ブロッコリー','にんじん','かぼちゃ','スープ','味噌汁','カレー','鶏','豚']
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return {
+    events: {},       // { 'YYYY-MM-DD': [{title}] }
+    meals: [],        // [{date, type, main, mainG, side, sideG, dessert, dessertG}]
+    milks: [],        // [{date, time, ml}]
+    recentFoods: ['ごはん','シチュー','バナナ','軟飯','鮭','ヨーグルト','うどん','みかん'],
+    schedules: {},    // { 'YYYY-MM-DD': [{id, time, kind, label, note}] }
+    growth: [
+      { date: '2025-10-03', h: 50.0, w: 3.15 },
+      { date: '2026-04-03', h: 68.0, w: 7.80 },
+      { date: '2026-10-03', h: 75.0, w: 9.80 },
+      { date: '2026-12-16', h: 76.5, w: 10.20 }
+    ]
+  };
+}
+let state = loadState();
+function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+function fmtDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+const todayObj = new Date();
+let calCursor = new Date(todayObj.getFullYear(), todayObj.getMonth(), 1);
+let selectedDateStr = fmtDate(todayObj);
+let calMode = 'month';
+let currentMealType = '朝ごはん';
+let editingSchedId = null;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// 月齢＋生後日数バッジ
+function updateAgeBadge() {
+  const now = new Date();
+  let months = (now.getFullYear() - BIRTH.getFullYear()) * 12 + (now.getMonth() - BIRTH.getMonth());
+  if (now.getDate() < BIRTH.getDate()) months -= 1;
+  const yrs = Math.floor(months / 12);
+  const rem = months % 12;
+  const days = Math.floor((now - BIRTH) / (1000 * 60 * 60 * 24));
+  document.getElementById('ageBadge').textContent = `${yrs}歳${rem}ヶ月・${days}日目`;
+}
+
+// タブ切り替え（付箋アニメーション）
+function switchTab(tab) {
+  document.querySelectorAll('.sticky-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${tab}`));
+  if (tab === 'cal') renderCalendar();
+  if (tab === 'meal') { renderMealHistory(); updateCopyPreview(); }
+  if (tab === 'sched') renderSchedule();
+  if (tab === 'growth') renderGrowthChart();
+}
+
+// ==========================================
+// ③ カレンダー（TimeTree風 月/週表示）
+// ==========================================
+function setCalMode(m) {
+  calMode = m;
+  document.getElementById('btnViewMonth').classList.toggle('active', m === 'month');
+  document.getElementById('btnViewWeek').classList.toggle('active', m === 'week');
+  renderCalendar();
+}
+function shiftCal(delta) {
+  if (calMode === 'month') {
+    calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + delta, 1);
+  } else {
+    const d = new Date(selectedDateStr + 'T00:00:00');
+    d.setDate(d.getDate() + delta * 7);
+    selectedDateStr = fmtDate(d);
+    calCursor = new Date(d.getFullYear(), d.getMonth(), 1);
+  }
+  renderCalendar();
+}
+function selectCalDate(ds) {
+  selectedDateStr = ds;
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const wrap = document.getElementById('calContainer');
+  const title = document.getElementById('calTitle');
+  const todayStr = fmtDate(new Date());
+
+  if (calMode === 'month') {
+    const y = calCursor.getFullYear(), m = calCursor.getMonth();
+    title.textContent = `${y}年 ${m + 1}月`;
+    const first = new Date(y, m, 1);
+    const startDow = first.getDay();
+    const startDate = new Date(y, m, 1 - startDow);
+    const dows = ['日','月','火','水','木','金','土'];
+    let html = '<div class="cal-grid">';
+    dows.forEach((d, idx) => {
+      html += `<div class="cal-dow ${idx===0?'sun':idx===6?'sat':''}">${d}</div>`;
+    });
+    for (let i = 0; i < 42; i++) {
+      const cur = new Date(startDate);
+      cur.setDate(startDate.getDate() + i);
+      const ds = fmtDate(cur);
+      const isOther = cur.getMonth() !== m;
+      const dow = cur.getDay();
+      const evs = state.events[ds] || [];
+      const dayMeals = state.meals.filter(x => x.date === ds);
+      let pills = '';
+      evs.slice(0, 2).forEach(e => { pills += `<div class="tt-pill ev">${e.title}</div>`; });
+      if (dayMeals.length) pills += `<div class="tt-pill meal">ごはん ${dayMeals.length}</div>`;
+      html += `<div class="cal-cell ${isOther?'other':''} ${ds===todayStr?'today':''} ${ds===selectedDateStr?'selected':''}" onclick="selectCalDate('${ds}')">
+        <div class="cal-day-num ${dow===0?'sun':dow===6?'sat':''}">${cur.getDate()}</div>
+        ${pills}
+      </div>`;
+    }
+    html += '</div>';
+    wrap.innerHTML = html;
+  } else {
+    const base = new Date(selectedDateStr + 'T00:00:00');
+    const start = new Date(base);
+    start.setDate(base.getDate() - base.getDay());
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    title.textContent = `${start.getMonth()+1}/${start.getDate()} 〜 ${end.getMonth()+1}/${end.getDate()}`;
+    const dows = ['日','月','火','水','木','金','土'];
+    let html = '';
+    for (let i = 0; i < 7; i++) {
+      const cur = new Date(start);
+      cur.setDate(start.getDate() + i);
+      const ds = fmtDate(cur);
+      const evs = state.events[ds] || [];
+      const mealCnt = state.meals.filter(x => x.date === ds).length;
+      const evTxt = evs.length ? evs.map(e => e.title).join(' / ') : 'イベントなし';
+      html += `<div class="week-row ${ds===selectedDateStr?'selected':''}" onclick="selectCalDate('${ds}')">
+        <div class="week-date-box">${cur.getMonth()+1}/${cur.getDate()}<br>(${dows[cur.getDay()]})</div>
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:800; font-size:13px;">${evTxt}</div>
+          <div style="font-size:11px; color:var(--muted);">ごはん ${mealCnt}回</div>
+        </div>
+      </div>`;
+    }
+    wrap.innerHTML = html;
+  }
+  renderSelectedDayDetail();
+}
+
+function renderSelectedDayDetail() {
+  document.getElementById('selectedDayLabel').textContent = selectedDateStr;
+  const list = document.getElementById('selectedDayList');
+  const evs = state.events[selectedDateStr] || [];
+  const meals = state.meals.filter(x => x.date === selectedDateStr);
+  let html = '';
+  evs.forEach((e, idx) => {
+    html += `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:#FFF5EE; border-radius:10px; margin-bottom:5px; font-weight:800; font-size:12px;">
+      <span>${e.title}</span>
+      <button class="btn-soft" style="padding:3px 8px; font-size:10px;" onclick="deleteEvent('${selectedDateStr}', ${idx})">削除</button>
+    </div>`;
+  });
+  meals.forEach(m => {
+    const items = [m.main, m.side, m.dessert].filter(Boolean).join('・');
+    html += `<div style="padding:6px 10px; background:#F3FBF6; border-radius:10px; margin-bottom:5px; font-size:12px;">
+      <b>${m.type}</b>：${items}
+    </div>`;
+  });
+  if (!html) html = '<div style="font-size:12px; color:var(--muted);">まだ記録がありません</div>';
+  list.innerHTML = html;
+}
+
+function addEvent() {
+  const inp = document.getElementById('eventInput');
+  const v = inp.value.trim();
+  if (!v) return;
+  if (!state.events[selectedDateStr]) state.events[selectedDateStr] = [];
+  state.events[selectedDateStr].push({ title: v });
+  inp.value = '';
+  persist();
+  renderCalendar();
+  showToast('イベントを追加しました');
+}
+function deleteEvent(ds, idx) {
+  state.events[ds].splice(idx, 1);
+  persist();
+  renderCalendar();
+}
+
+// ==========================================
+// ④ ごはん・ミルク（選択のみセレクト＋直近順＋コピペ）
+// ==========================================
+function initSelectOptions() {
+  const gOpts = ['なし'];
+  for (let g = 10; g <= 200; g += 5) gOpts.push(`${g}g`);
+  ['selMainG','selSideG','selDessertG'].forEach((id, idx) => {
+    const el = document.getElementById(id);
+    el.innerHTML = gOpts.map(v => `<option value="${v}">${v}</option>`).join('');
+    el.value = idx === 0 ? '80g' : idx === 1 ? '100g' : '30g';
+  });
+  const mlEl = document.getElementById('selMilkMl');
+  let mlHtml = '';
+  for (let m = 10; m <= 300; m += 10) mlHtml += `<option value="${m}ml">${m}ml</option>`;
+  mlEl.innerHTML = mlHtml;
+  mlEl.value = '160ml';
+
+  const mh = document.getElementById('modalHour');
+  const mm = document.getElementById('modalMin');
+  let hh = '', mn = '';
+  for (let h = 0; h < 24; h++) hh += `<option value="${String(h).padStart(2,'0')}">${String(h).padStart(2,'0')}時</option>`;
+  for (let m = 0; m < 60; m += 5) mn += `<option value="${String(m).padStart(2,'0')}">${String(m).padStart(2,'0')}分</option>`;
+  mh.innerHTML = hh;
+  mm.innerHTML = mn;
+}
+
+function setMealType(t) {
+  currentMealType = t;
+  document.querySelectorAll('[data-mtype]').forEach(b => b.classList.toggle('active', b.dataset.mtype === t));
+}
+
+function classifyFood(name) {
+  for (const k of DEFAULT_KEYWORDS.main) if (name.includes(k)) return 'main';
+  for (const k of DEFAULT_KEYWORDS.dessert) if (name.includes(k)) return 'dessert';
+  return 'side';
+}
+
+function renderMealHistory() {
+  const wrap = document.getElementById('recentChips');
+  wrap.innerHTML = state.recentFoods.slice(0, 14).map(f =>
+    `<button class="food-chip" onclick="pickRecentFood('${f.replace(/'/g, "\\'")}')">${f}</button>`
+  ).join('');
+}
+
+function pickRecentFood(food) {
+  const cat = classifyFood(food);
+  const id = cat === 'main' ? 'inMain' : cat === 'dessert' ? 'inDessert' : 'inSide';
+  document.getElementById(id).value = food;
+  updateCopyPreview();
+  showToast(`「${food}」をセットしました`);
+}
+
+function updateCopyPreview() {
+  const main = document.getElementById('inMain').value.trim();
+  const side = document.getElementById('inSide').value.trim();
+  const dessert = document.getElementById('inDessert').value.trim();
+  const mainG = document.getElementById('selMainG').value;
+  const sideG = document.getElementById('selSideG').value;
+  const dessertG = document.getElementById('selDessertG').value;
+
+  const lines = [];
+  if (main) lines.push(`主食：${main}${mainG!=='なし'?'（'+mainG+'）':''}`);
+  if (side) lines.push(`おかず：${side}${sideG!=='なし'?'（'+sideG+'）':''}`);
+  if (dessert) lines.push(`デザート：${dessert}${dessertG!=='なし'?'（'+dessertG+'）':''}`);
+  document.getElementById('copyPreviewLines').innerHTML = lines.join('<br>') || '未入力';
+
+  const copyStr = [main, side, dessert].filter(Boolean).join(' ');
+  document.getElementById('copyResultText').textContent = copyStr || '（コピー対象なし）';
+}
+
+function copyMealText() {
+  const txt = document.getElementById('copyResultText').textContent;
+  if (!txt || txt === '（コピー対象なし）') return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('コピーしました！')).catch(() => fallbackCopy(txt));
+  } else {
+    fallbackCopy(txt);
+  }
+}
+function fallbackCopy(txt) {
+  const ta = document.createElement('textarea');
+  ta.value = txt;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+  showToast('コピーしました！');
+}
+
+function saveMeal() {
+  const ds = document.getElementById('mealDate').value || fmtDate(new Date());
+  const main = document.getElementById('inMain').value.trim();
+  const side = document.getElementById('inSide').value.trim();
+  const dessert = document.getElementById('inDessert').value.trim();
+  if (!main && !side && !dessert) return showToast('食べ物を入力してください');
+
+  state.meals.push({
+    date: ds,
+    type: currentMealType,
+    main, mainG: document.getElementById('selMainG').value,
+    side, sideG: document.getElementById('selSideG').value,
+    dessert, dessertG: document.getElementById('selDessertG').value
+  });
+  [main, side, dessert].filter(Boolean).forEach(f => {
+    state.recentFoods = [f, ...state.recentFoods.filter(x => x !== f)];
+  });
+  persist();
+  renderMealHistory();
+  showToast(`${currentMealType}を記録しました`);
+}
+
+function saveMilk() {
+  const ds = document.getElementById('mealDate').value || fmtDate(new Date());
+  const ml = document.getElementById('selMilkMl').value;
+  const now = new Date();
+  const hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  state.milks.push({ date: ds, time: hm, ml });
+  ensureDaySchedule(ds);
+  state.schedules[ds].push({ id: 'mk_' + Date.now(), time: hm, kind: 'milk', label: `ミルク ${ml}`, note: '' });
+  persist();
+  showToast(`${hm} ミルク ${ml}を記録しました`);
+}
+
+// ==========================================
+// ⑥ ぴよログ風 タイムスケジュール
+// ==========================================
+function ensureDaySchedule(ds) {
+  if (state.schedules[ds]) return;
+  const d = new Date(ds + 'T00:00:00');
+  const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+  const items = [
+    { id: 's_wake', time: '06:30', kind: 'wake', label: '起きる', note: '' },
+    { id: 's_bf',   time: '07:00', kind: 'meal', label: '朝食', note: '' }
+  ];
+  if (!isWeekend) {
+    items.push({ id: 's_go', time: '08:00', kind: 'school', label: '登園', note: '平日固定' });
+    items.push({ id: 's_back', time: '17:15', kind: 'school', label: '降園', note: '平日固定' });
+  } else {
+    items.push({ id: 's_lunch', time: '12:00', kind: 'meal', label: '昼食', note: '休日固定' });
+  }
+  items.push(
+    { id: 's_bath', time: '18:00', kind: 'bath', label: 'お風呂＋保湿', note: '' },
+    { id: 's_din',  time: '18:30', kind: 'meal', label: '夕食', note: '' },
+    { id: 's_slp',  time: '20:00', kind: 'sleep', label: '就寝', note: '' }
+  );
+  state.schedules[ds] = items;
+  persist();
+}
+
+const KIND_STYLE = {
+  wake:   { bg: '#FFF3CD', dot: '#FFB830', svg: 'wake' },
+  sleep:  { bg: '#ECE8FF', dot: '#9D8DF1', svg: 'sleep' },
+  meal:   { bg: '#FFE8D6', dot: '#FF964F', svg: 'meal' },
+  school: { bg: '#FFE3E3', dot: '#FF6B6B', svg: 'school' },
+  bath:   { bg: '#E0F7FA', dot: '#38B6FF', svg: 'bath' },
+  pee:    { bg: '#E3FCEF', dot: '#48C78E', svg: 'pee' },
+  poop:   { bg: '#F7ECDD', dot: '#C68B45', svg: 'poop' },
+  lotion: { bg: '#FFF8D6', dot: '#F4C430', svg: 'lotion' },
+  milk:   { bg: '#FFF0DC', dot: '#F08A24', svg: 'milk' }
+};
+
+function renderSchedule() {
+  const ds = document.getElementById('schedDate').value || fmtDate(new Date());
+  ensureDaySchedule(ds);
+  const items = [...state.schedules[ds]].sort((a, b) => a.time.localeCompare(b.time));
+
+  // サマリー集計
+  const cnt = { meal: 0, pee: 0, poop: 0, bath: 0, milk: 0 };
+  items.forEach(it => { if (cnt[it.kind] !== undefined) cnt[it.kind]++; });
+  document.getElementById('piyoSummary').innerHTML = `
+    <span class="sum-badge">${SVGS.meal.replace('width="24"','width="14"').replace('height="24"','height="14"')} ごはん ${cnt.meal}回</span>
+    <span class="sum-badge">${SVGS.pee.replace('width="22"','width="14"').replace('height="22"','height="14"')} おしっこ ${cnt.pee}回</span>
+    <span class="sum-badge">${SVGS.poop.replace('width="22"','width="14"').replace('height="22"','height="14"')} うんち ${cnt.poop}回</span>
+    <span class="sum-badge">${SVGS.bath.replace('width="20"','width="14"').replace('height="20"','height="14"')} お風呂 ${cnt.bath}回</span>
+  `;
+
+  // 左の0〜23時レール（ぴよログ風）
+  const byHour = {};
+  items.forEach(it => {
+    const h = parseInt(it.time.split(':')[0], 10);
+    if (!byHour[h]) byHour[h] = [];
+    byHour[h].push(it.kind);
+  });
+  let railHtml = `<div class="sleep-bar" style="top:0px; height:${6.5*22}px;"></div>
+                  <div class="sleep-bar" style="top:${20*22}px; height:${4*22}px;"></div>`;
+  for (let h = 0; h < 24; h++) {
+    const dots = (byHour[h] || []).slice(0, 3).map(k => `<span class="rail-dot" style="background:${(KIND_STYLE[k]||KIND_STYLE.meal).dot};"></span>`).join('');
+    railHtml += `<div class="hour-slot"><span>${h}</span><div class="rail-dots">${dots}</div></div>`;
+  }
+  document.getElementById('hourRail').innerHTML = railHtml;
+
+  // 右の時系列ログ
+  const listEl = document.getElementById('timelineList');
+  listEl.innerHTML = items.map(it => {
+    const st = KIND_STYLE[it.kind] || KIND_STYLE.meal;
+    return `<div class="tl-item" onclick="openEditSched('${it.id}')">
+      <div class="tl-time">${it.time}</div>
+      <div class="tl-icon" style="background:${st.bg};">${SVGS[st.svg]}</div>
+      <div class="tl-body">
+        <div class="tl-title">${it.label}</div>
+        ${it.note ? `<div class="tl-sub">${it.note}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function quickAdd(kind) {
+  const ds = document.getElementById('schedDate').value || fmtDate(new Date());
+  ensureDaySchedule(ds);
+  const now = new Date();
+  const min5 = Math.round(now.getMinutes() / 5) * 5;
+  const h = min5 === 60 ? (now.getHours() + 1) % 24 : now.getHours();
+  const m = min5 === 60 ? 0 : min5;
+  const hm = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  const labels = { pee: 'おしっこ', poop: 'うんち', lotion: '保湿', milk: 'ミルク 160ml' };
+  state.schedules[ds].push({ id: 'q_' + Date.now(), time: hm, kind, label: labels[kind] || kind, note: '' });
+  persist();
+  renderSchedule();
+  showToast(`${hm} ${labels[kind]}を追加しました`);
+}
+
+function openEditSched(id) {
+  const ds = document.getElementById('schedDate').value || fmtDate(new Date());
+  const it = (state.schedules[ds] || []).find(x => x.id === id);
+  if (!it) return;
+  editingSchedId = id;
+  const [hh, mm] = it.time.split(':');
+  document.getElementById('modalTitle').textContent = 'スケジュールを編集';
+  document.getElementById('modalHour').value = hh;
+  document.getElementById('modalMin').value = String(Math.round(parseInt(mm,10)/5)*5 % 60).padStart(2,'0');
+  document.getElementById('modalLabel').value = it.label;
+  document.getElementById('modalNote').value = it.note || '';
+  document.getElementById('modalDelBtn').style.display = 'inline-flex';
+  document.getElementById('schedModal').classList.add('open');
+}
+
+function openAddCustomSched() {
+  editingSchedId = null;
+  const now = new Date();
+  document.getElementById('modalTitle').textContent = '新しい記録を追加';
+  document.getElementById('modalHour').value = String(now.getHours()).padStart(2,'0');
+  document.getElementById('modalMin').value = String(Math.floor(now.getMinutes()/5)*5).padStart(2,'0');
+  document.getElementById('modalLabel').value = 'お昼寝';
+  document.getElementById('modalNote').value = '';
+  document.getElementById('modalDelBtn').style.display = 'none';
+  document.getElementById('schedModal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('schedModal').classList.remove('open'); }
+
+function confirmSchedModal() {
+  const ds = document.getElementById('schedDate').value || fmtDate(new Date());
+  const time = `${document.getElementById('modalHour').value}:${document.getElementById('modalMin').value}`;
+  const label = document.getElementById('modalLabel').value.trim() || '記録';
+  const note = document.getElementById('modalNote').value.trim();
+  if (editingSchedId) {
+    const it = state.schedules[ds].find(x => x.id === editingSchedId);
+    if (it) { it.time = time; it.label = label; it.note = note; }
+  } else {
+    state.schedules[ds].push({ id: 'c_' + Date.now(), time, kind: 'sleep', label, note });
+  }
+  persist();
+  closeModal();
+  renderSchedule();
+  showToast('スケジュールを更新しました');
+}
+
+function deleteSchedItem() {
+  const ds = document.getElementById('schedDate').value || fmtDate(new Date());
+  state.schedules[ds] = state.schedules[ds].filter(x => x.id !== editingSchedId);
+  persist();
+  closeModal();
+  renderSchedule();
+  showToast('削除しました');
+}
+
+// ==========================================
+// 成長曲線（軽量SVGグラフ）
+// ==========================================
+function saveGrowth() {
+  const d = document.getElementById('growDate').value || fmtDate(new Date());
+  const h = parseFloat(document.getElementById('growH').value);
+  const w = parseFloat(document.getElementById('growW').value);
+  if (isNaN(h) || isNaN(w)) return;
+  state.growth = state.growth.filter(x => x.date !== d);
+  state.growth.push({ date: d, h, w });
+  state.growth.sort((a, b) => a.date.localeCompare(b.date));
+  persist();
+  renderGrowthChart();
+  showToast('身長・体重を記録しました');
+}
+
+function renderGrowthChart() {
+  const stdM = [0,3,6,9,12,15,18,21,24];
+  const hMin = [44,57.5,63.5,67.5,70.5,73.5,76.5,79.5,82];
+  const hMax = [52.5,66.5,73,77.5,80.5,84,87.5,90.5,93.5];
+  const wMin = [2.1,5.1,6.4,7.2,7.8,8.3,8.8,9.3,9.7];
+  const wMax = [4.3,8.3,9.9,10.9,11.6,12.3,13.0,13.7,14.5];
+
+  const W = 320, H = 150, padL = 32, padR = 12, padT = 14, padB = 22;
+  const xMap = m => padL + (m / 24) * (W - padL - padR);
+  const pts = state.growth.map(g => {
+    const dt = new Date(g.date + 'T00:00:00');
+    const m = Math.max(0, Math.min(24, (dt - BIRTH) / (1000*60*60*24*30.44)));
+    return { m, h: g.h, w: g.w };
+  });
+
+  function buildChart(title, minY, maxY, bandMin, bandMax, vals, bandColor, lineColor, unit) {
+    const yMap = v => H - padB - ((v - minY) / (maxY - minY)) * (H - padT - padB);
+    const polyPts = [
+      ...stdM.map((m, i) => `${xMap(m)},${yMap(bandMax[i])}`),
+      ...stdM.slice().reverse().map((m, i) => `${xMap(m)},${yMap(bandMin[stdM.length - 1 - i])}`)
+    ].join(' ');
+    const linePts = vals.map(p => `${xMap(p.m)},${yMap(p.val)}`).join(' ');
+    const dots = vals.map(p => `<circle cx="${xMap(p.m)}" cy="${yMap(p.val)}" r="3.5" fill="${lineColor}" stroke="#fff" stroke-width="1.5"/>`).join('');
+    let grid = '';
+    for (let m = 0; m <= 24; m += 6) {
+      grid += `<line x1="${xMap(m)}" y1="${padT}" x2="${xMap(m)}" y2="${H-padB}" stroke="#EFE4D6" stroke-dasharray="2,2"/>
+               <text x="${xMap(m)}" y="${H-6}" font-size="9" fill="#8C7A6B" text-anchor="middle">${m}m</text>`;
+    }
+    return `<div style="margin-bottom:10px;">
+      <div style="font-size:12px; font-weight:800; margin-bottom:2px;">${title}（${unit}）</div>
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="background:#FFFDF9; border:1px solid #F0E4D4; border-radius:12px;">
+        ${grid}
+        <polygon points="${polyPts}" fill="${bandColor}" opacity="0.28"/>
+        <polyline points="${linePts}" fill="none" stroke="${lineColor}" stroke-width="2.4" stroke-linecap="round"/>
+        ${dots}
+        <text x="4" y="${padT+8}" font-size="9" fill="#8C7A6B">${maxY}</text>
+        <text x="4" y="${H-padB}" font-size="9" fill="#8C7A6B">${minY}</text>
+      </svg>
+    </div>`;
+  }
+
+  document.getElementById('growthSvgWrap').innerHTML =
+    buildChart('身長', 40, 100, hMin, hMax, pts.map(p => ({m:p.m, val:p.h})), '#FFB74D', '#F27D32', 'cm') +
+    buildChart('体重', 2, 16, wMin, wMax, pts.map(p => ({m:p.m, val:p.w})), '#64B5F6', '#2B82C9', 'kg');
+}
+
+// 初期起動
+hydrateIcons();
+updateAgeBadge();
+initSelectOptions();
+document.getElementById('mealDate').value = selectedDateStr;
+document.getElementById('schedDate').value = selectedDateStr;
+document.getElementById('growDate').value = selectedDateStr;
+renderCalendar();
+renderMealHistory();
+updateCopyPreview();
+renderSchedule();
+renderGrowthChart();
+</script>
+</body>
+</html>
+"""
+
+components.html(APP_HTML, height=860, scrolling=True)
