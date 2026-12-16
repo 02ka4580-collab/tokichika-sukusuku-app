@@ -70,32 +70,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# ==========================================
-# 🔐 夫婦専用パスワード認証
-# ==========================================
-if "authenticated" not in st.session_state:
-  st.session_state.authenticated = False
-
-if not st.session_state.authenticated:
-  st.markdown(
-      """
-    <div class="happy-header">
-        <h1>🧸 ときちかのすくすく日記 🎈</h1>
-        <p style="margin:6px 0 0 0;">パパ・ママ専用ルーム 👨‍👩‍👦</p>
-    </div>
-    """,
-      unsafe_allow_html=True,
-  )
-  pwd = st.text_input("あいことば（パスワード）を入れてね", type="password")
-  if st.button("入室する 🚪✨"):
-    expected_pwd = st.secrets.get("APP_PASSWORD", "1003")
-    if pwd == expected_pwd:
-      st.session_state.authenticated = True
-      st.rerun()
-    else:
-      st.error("あいことばが違うみたい！もう一回試してね 💦")
-  st.stop()
-
 
 # ==========================================
 # 🎂 月齢計算（2025年10月3日生まれ）
