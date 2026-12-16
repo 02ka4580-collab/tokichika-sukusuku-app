@@ -1,5 +1,4 @@
 import json
-from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 import streamlit as st
 import streamlit.components.v1 as components
@@ -42,46 +41,18 @@ def fetch_cloud_payload(url: str) -> dict:
     return json.loads(raw)
 
 
-def push_cloud_payload(url: str, payload_obj: dict) -> dict:
-  body_bytes = json.dumps({"payload": payload_obj}, ensure_ascii=False).encode(
-      "utf-8"
-  )
-  req = Request(
-      url,
-      data=body_bytes,
-      headers={
-          "Content-Type": "text/plain;charset=utf-8",
-          "User-Agent": "Mozilla/5.0",
-      },
-      method="POST",
-  )
-  with urlopen(req, timeout=15) as resp:
-    raw = resp.read().decode("utf-8", errors="replace")
-    return json.loads(raw)
-
-
-# クエリパラメータ経由でPython側からGAS通信を実行するブリッジ
+# 長大なデータはURLクエリに載せず、受信（pull）のみクエリトリガーで処理する
 q_action = st.query_params.get("sync_action", "")
-q_data = st.query_params.get("sync_payload", "")
+initial_pull_json = ""
 
-if q_action in ("pull", "push"):
+if q_action == "pull":
   try:
-    if q_action == "pull":
-      res = fetch_cloud_payload(GAS_WEB_APP_URL)
-      result_json = json.dumps(res, ensure_ascii=False)
-    else:
-      parsed_payload = json.loads(q_data) if q_data else {}
-      res = push_cloud_payload(GAS_WEB_APP_URL, parsed_payload)
-      result_json = json.dumps(res, ensure_ascii=False)
+    res = fetch_cloud_payload(GAS_WEB_APP_URL)
+    initial_pull_json = json.dumps(res, ensure_ascii=False)
   except Exception as e:
-    result_json = json.dumps(
+    initial_pull_json = json.dumps(
         {"ok": False, "error": str(e)}, ensure_ascii=False
     )
-
-  st.markdown(
-      f'<textarea id="py-sync-result" style="display:none;">{result_json}</textarea>',
-      unsafe_allow_html=True,
-  )
 
 
 APP_HTML = r"""
@@ -683,6 +654,7 @@ APP_HTML = r"""
 
 <script>
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzuQEtnG4ekYMZXzC8fQy5E3G3k5b94C9_SBaLwWhehqSh9-kx3eq3bhFki2u6BK0ozu/exec";
+const INITIAL_PULL_JSON = __INITIAL_PULL_JSON__;
 
 const SVGS = {
   bear: `<svg viewBox="0 0 32 32" width="22" height="22"><circle cx="9" cy="9" r="4.5" fill="#C68642"/><circle cx="23" cy="9" r="4.5" fill="#C68642"/><circle cx="16" cy="17" r="10" fill="#D99B5E"/><ellipse cx="16" cy="20" rx="4.5" ry="3.5" fill="#FCE5CD"/><circle cx="12.5" cy="15" r="1.4" fill="#3E2F26"/><circle cx="19.5" cy="15" r="1.4" fill="#3E2F26"/><circle cx="16" cy="18.5" r="1.5" fill="#5A3A22"/></svg>`,
@@ -782,22 +754,38 @@ function persist() {
   pushToCloud(false);
 }
 
-// 親ウィンドウ（Streamlit）のURLクエリを更新してPython側でGAS通信させる
-function triggerServerSync(action, payloadObj = null) {
-  setSyncIndicator('busy', '同期中');
+function applyCloudResponse(data, manual) {
+  if (!data || !data.ok) {
+    throw new Error(data && data.error ? data.error : '応答が不正です');
+  }
+  lastCloudUpdated = data.updated_at || '';
+  if (data.payload) {
+    const remote = JSON.parse(data.payload);
+    state.events = remote.events || state.events;
+    state.meals = remote.meals || state.meals;
+    state.milks = remote.milks || state.milks;
+    state.recentFoods = remote.recentFoods || state.recentFoods;
+    state.schedules = remote.schedules || state.schedules;
+    state.diaryNotes = remote.diaryNotes || state.diaryNotes;
+    state.growth = remote.growth || state.growth;
+    saveLocalOnly();
+    refreshAllViews();
+  }
+  setSyncIndicator('ok', '同期済', '');
+  if (manual) showToast('最新データを受信しました');
+}
+
+// URLに長大データは載せず、受信はPythonサーバー側クエリ経由でも実行可能にする
+function triggerServerPull() {
+  setSyncIndicator('busy', '受信中');
   try {
     const parentWin = window.parent || window;
     const url = new URL(parentWin.location.href);
-    url.searchParams.set('sync_action', action);
-    if (payloadObj) {
-      url.searchParams.set('sync_payload', JSON.stringify(payloadObj));
-    } else {
-      url.searchParams.delete('sync_payload');
-    }
+    url.searchParams.set('sync_action', 'pull');
+    url.searchParams.delete('sync_payload');
     parentWin.location.href = url.toString();
   } catch (e) {
     setSyncIndicator('err', '失敗', e.message || String(e));
-    showToast('同期リクエストに失敗しました');
   }
 }
 
@@ -811,7 +799,6 @@ async function pushToCloud(manual) {
     diaryNotes: state.diaryNotes,
     growth: state.growth
   };
-  // まず直接fetchを試み、ダメならサーバー側リレーへフォールバック
   setSyncIndicator('busy', '送信中');
   try {
     const res = await fetch(GAS_WEB_APP_URL, {
@@ -826,8 +813,11 @@ async function pushToCloud(manual) {
       if (manual) showToast('同期しました');
       return;
     }
-  } catch (e) {}
-  triggerServerSync('push', syncPayload);
+    throw new Error(data && data.error ? data.error : '送信応答が不正です');
+  } catch (e) {
+    setSyncIndicator('err', '失敗', e.message || String(e));
+    if (manual) showToast('送信に失敗しました');
+  }
 }
 
 async function pullFromCloud(manual) {
@@ -835,28 +825,13 @@ async function pullFromCloud(manual) {
   try {
     const res = await fetch(GAS_WEB_APP_URL + (GAS_WEB_APP_URL.includes('?') ? '&' : '?') + 't=' + Date.now());
     const data = await res.json();
-    if (data && data.ok) {
-      lastCloudUpdated = data.updated_at || '';
-      if (data.payload) {
-        const remote = JSON.parse(data.payload);
-        state.events = remote.events || state.events;
-        state.meals = remote.meals || state.meals;
-        state.milks = remote.milks || state.milks;
-        state.recentFoods = remote.recentFoods || state.recentFoods;
-        state.schedules = remote.schedules || state.schedules;
-        state.diaryNotes = remote.diaryNotes || state.diaryNotes;
-        state.growth = remote.growth || state.growth;
-        saveLocalOnly();
-        refreshAllViews();
-      }
-      setSyncIndicator('ok', '同期済', '');
-      if (manual) showToast('最新データを受信しました');
-      return;
-    }
-    throw new Error(data && data.error ? data.error : '応答が不正です');
+    applyCloudResponse(data, manual);
   } catch (e) {
-    setSyncIndicator('err', '失敗', e.message || String(e));
-    if (manual) showToast('同期に失敗しました');
+    if (manual) {
+      triggerServerPull();
+    } else {
+      setSyncIndicator('err', '失敗', e.message || String(e));
+    }
   }
 }
 
@@ -1647,10 +1622,20 @@ document.getElementById('mealDate').value = selectedDateStr;
 document.getElementById('schedDate').value = selectedDateStr;
 document.getElementById('growDate').value = selectedDateStr;
 refreshAllViews();
-pullFromCloud(false);
+
+if (INITIAL_PULL_JSON && INITIAL_PULL_JSON.ok) {
+  try {
+    applyCloudResponse(INITIAL_PULL_JSON, true);
+  } catch (e) {
+    setSyncIndicator('err', '失敗', e.message || String(e));
+  }
+} else {
+  pullFromCloud(false);
+}
 </script>
 </body>
 </html>
 """
 
-components.html(APP_HTML, height=900, scrolling=True)
+injected_pull = initial_pull_json if initial_pull_json else "null"
+components.html(APP_HTML.replace("__INITIAL_PULL_JSON__", injected_pull), height=900, scrolling=True)
