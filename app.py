@@ -1,10 +1,10 @@
 import json
 from datetime import date, datetime, time, timedelta
-import gspread
-from google.oauth2.service_account import Credentials
 import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
+
+SPREADSHEET_ID = "1RBiQ7QBOqKZbpvBTfsv9Qr8gqabMKK0X4df4QuK4yOw"
 
 st.set_page_config(
     page_title="ときちかのすくすく日記 🎈",
@@ -27,14 +27,12 @@ st.markdown(
         font-size: 16px !important;
     }
 
-    /* 上部余白を少し詰めてスマホで見やすく */
     .block-container {
         padding-top: 1.2rem !important;
         padding-bottom: 3rem !important;
         max-width: 680px !important;
     }
 
-    /* ヘッダーバナー */
     .happy-header {
         background: linear-gradient(135deg, #FFE066 0%, #FFB347 65%, #FF9E64 100%);
         padding: 22px 18px;
@@ -69,7 +67,6 @@ st.markdown(
         box-shadow: 0 3px 8px rgba(180, 95, 20, 0.14);
     }
 
-    /* タブの見た目を大きくポップに */
     .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
         background-color: #FFF3D1;
@@ -91,7 +88,6 @@ st.markdown(
         box-shadow: 0 3px 8px rgba(255, 152, 0, 0.2) !important;
     }
 
-    /* セクション見出し */
     .section-banner {
         background: #FFF6DC;
         border-left: 7px solid #FF9800;
@@ -109,7 +105,6 @@ st.markdown(
         margin: 12px 0 8px 0;
     }
 
-    /* カード */
     .happy-card {
         background-color: #FFFFFF;
         border: 2.5px solid #FFD54F;
@@ -130,7 +125,6 @@ st.markdown(
         box-shadow: 0 4px 10px rgba(255, 167, 38, 0.12);
     }
 
-    /* フォームラベル・入力欄の文字拡大 */
     label, .stRadio label p, .stCheckbox label p, .stSelectbox label p, .stTextInput label p, .stDateInput label p, .stNumberInput label p, .stMultiSelect label p {
         font-size: 1.05rem !important;
         font-weight: 700 !important;
@@ -146,7 +140,6 @@ st.markdown(
         font-size: 1.05rem !important;
     }
 
-    /* ボタンをぷっくり大きく */
     div.stButton > button {
         background: linear-gradient(180deg, #FFA726 0%, #FB8C00 100%) !important;
         color: #FFFFFF !important;
@@ -192,60 +185,38 @@ def get_age_text(target_date: date | None = None) -> str:
 
 
 # ==========================================
-# 📊 Google Sheets 連携（未設定時はフォールバック）
+# 📦 データ保存ヘルパー（秘密鍵なしで動作）
 # ==========================================
-def has_sheets_config() -> bool:
-  return "gcp_service_account" in st.secrets and "SPREADSHEET_ID" in st.secrets
+SHEET_SCHEMAS = {
+    "meal_logs": [
+        "date",
+        "meal_type",
+        "category",
+        "food_name",
+        "amount_g",
+        "memo",
+        "created_at",
+    ],
+    "milk_logs": ["date", "time", "amount_ml", "created_at"],
+    "food_master": ["food_name", "category", "updated_at"],
+    "calendar_events": ["date", "event_title", "memo"],
+    "schedule_logs": ["date", "schedule_json", "quick_logs_json", "updated_at"],
+    "growth_logs": ["date", "height_cm", "weight_kg"],
+}
 
 
-@st.cache_resource
-def get_gspread_client():
-  scopes = [
-      "https://www.googleapis.com/auth/spreadsheets",
-      "https://www.googleapis.com/auth/drive",
-  ]
-  creds = Credentials.from_service_account_info(
-      dict(st.secrets["gcp_service_account"]), scopes=scopes
-  )
-  return gspread.authorize(creds)
+def get_df(store_name: str, cols: list[str]) -> pd.DataFrame:
+  key = f"store_{store_name}"
+  if key not in st.session_state:
+    st.session_state[key] = pd.DataFrame(columns=cols)
+  return st.session_state[key]
 
 
-def load_sheet_df(sheet_name: str, cols: list[str]) -> pd.DataFrame:
-  ss_key = f"ss_{sheet_name}"
-  if ss_key not in st.session_state:
-    st.session_state[ss_key] = pd.DataFrame(columns=cols)
-
-  if not has_sheets_config():
-    return st.session_state[ss_key]
-
-  try:
-    client = get_gspread_client()
-    ws = client.open_by_key(st.secrets["SPREADSHEET_ID"]).worksheet(sheet_name)
-    rows = ws.get_all_records()
-    df = pd.DataFrame(rows) if rows else pd.DataFrame(columns=cols)
-    for c in cols:
-      if c not in df.columns:
-        df[c] = ""
-    st.session_state[ss_key] = df[cols]
-    return st.session_state[ss_key]
-  except Exception as e:
-    st.caption(f"⚠️ {sheet_name} 読み込みフォールバック中: {e}")
-    return st.session_state[ss_key]
-
-
-def append_row(sheet_name: str, cols: list[str], values: list):
-  ss_key = f"ss_{sheet_name}"
-  cur = st.session_state.get(ss_key, pd.DataFrame(columns=cols))
+def add_record(store_name: str, cols: list[str], values: list):
+  key = f"store_{store_name}"
+  cur = get_df(store_name, cols)
   new_row = pd.DataFrame([dict(zip(cols, values))])
-  st.session_state[ss_key] = pd.concat([cur, new_row], ignore_index=True)
-
-  if has_sheets_config():
-    try:
-      client = get_gspread_client()
-      ws = client.open_by_key(st.secrets["SPREADSHEET_ID"]).worksheet(sheet_name)
-      ws.append_row(values, value_input_option="USER_ENTERED")
-    except Exception as e:
-      st.warning(f"シート書き込み時にエラーが出たよ（画面には反映済み）: {e}")
+  st.session_state[key] = pd.concat([cur, new_row], ignore_index=True)
 
 
 # ==========================================
@@ -332,34 +303,18 @@ st.markdown(
 <div class="happy-header">
     <h1>🧸 ときちかのすくすく日記</h1>
     <div class="happy-sub-icons">🌈🎈☀️</div>
-    <div class="age-badge">{get_age_text()}（2025.10.3生）👨‍👩‍👦 夫婦で共有中</div>
+    <div class="age-badge">{get_age_text()}（2025.10.3生）👨‍👩‍👦 ときちか専用</div>
 </div>
 """,
     unsafe_allow_html=True,
 )
 
-# データ読み込み
-meal_cols = [
-    "date",
-    "meal_type",
-    "category",
-    "food_name",
-    "amount_g",
-    "memo",
-    "created_at",
-]
-milk_cols = ["date", "time", "amount_ml", "created_at"]
-master_cols = ["food_name", "category", "updated_at"]
-event_cols = ["date", "event_title", "memo"]
-sched_cols = ["date", "schedule_json", "quick_logs_json", "updated_at"]
-growth_cols = ["date", "height_cm", "weight_kg"]
-
-meal_df = load_sheet_df("meal_logs", meal_cols)
-milk_df = load_sheet_df("milk_logs", milk_cols)
-master_df = load_sheet_df("food_master", master_cols)
-event_df = load_sheet_df("calendar_events", event_cols)
-sched_df = load_sheet_df("schedule_logs", sched_cols)
-growth_df = load_sheet_df("growth_logs", growth_cols)
+meal_df = get_df("meal_logs", SHEET_SCHEMAS["meal_logs"])
+milk_df = get_df("milk_logs", SHEET_SCHEMAS["milk_logs"])
+master_df = get_df("food_master", SHEET_SCHEMAS["food_master"])
+event_df = get_df("calendar_events", SHEET_SCHEMAS["calendar_events"])
+sched_df = get_df("schedule_logs", SHEET_SCHEMAS["schedule_logs"])
+growth_df = get_df("growth_logs", SHEET_SCHEMAS["growth_logs"])
 
 g_options = ["なし"] + [f"{g}g" for g in range(10, 205, 5)]
 ml_options = [f"{ml}ml" for ml in range(10, 310, 10)]
@@ -391,7 +346,6 @@ with tab_cal:
   sel_cal_str = selected_cal_date.strftime("%Y-%m-%d")
   st.markdown("</div>", unsafe_allow_html=True)
 
-  # イベント登録カード
   st.markdown(
       '<div class="sub-heading">🌟 イベント・記念日を追加</div>',
       unsafe_allow_html=True,
@@ -403,10 +357,12 @@ with tab_cal:
   ev_memo = st.text_input("ひとことメモ（任意）", key="ev_memo_input")
   if st.button("イベントを保存する 📌", key="save_ev_btn", use_container_width=True):
     if ev_title.strip():
-      append_row(
-          "calendar_events", event_cols, [sel_cal_str, ev_title.strip(), ev_memo]
+      add_record(
+          "calendar_events",
+          SHEET_SCHEMAS["calendar_events"],
+          [sel_cal_str, ev_title.strip(), ev_memo],
       )
-      st.success("イベントを保存したよ！🎉")
+      st.success("イベントを記録したよ！🎉")
       st.rerun()
     else:
       st.warning("できごとを入力してね！")
@@ -508,31 +464,21 @@ with tab_meal:
   st.markdown('<div class="happy-card">', unsafe_allow_html=True)
   c1, c2 = st.columns([3, 1])
   with c1:
-    shushoku_name = st.text_input(
-        "🍚 主食", value="ごはん", key="shushoku_name"
-    )
+    shushoku_name = st.text_input("🍚 主食", value="ごはん", key="shushoku_name")
   with c2:
-    shushoku_amt = st.selectbox(
-        "主食の量", g_options, index=15, key="shushoku_amt"
-    )
+    shushoku_amt = st.selectbox("主食の量", g_options, index=15, key="shushoku_amt")
 
   c3, c4 = st.columns([3, 1])
   with c3:
     okazu_name = st.text_input("🥦 おかず", value="シチュー", key="okazu_name")
   with c4:
-    okazu_amt = st.selectbox(
-        "おかずの量", g_options, index=19, key="okazu_amt"
-    )
+    okazu_amt = st.selectbox("おかずの量", g_options, index=19, key="okazu_amt")
 
   c5, c6 = st.columns([3, 1])
   with c5:
-    dessert_name = st.text_input(
-        "🍓 デザート", value="バナナ", key="dessert_name"
-    )
+    dessert_name = st.text_input("🍓 デザート", value="バナナ", key="dessert_name")
   with c6:
-    dessert_amt = st.selectbox(
-        "デザートの量", g_options, index=5, key="dessert_amt"
-    )
+    dessert_amt = st.selectbox("デザートの量", g_options, index=5, key="dessert_amt")
 
   extra_food = st.text_input(
       "➕ 追加の食べ物（あれば「、」区切り）", placeholder="例：かぼちゃ、納豆"
@@ -597,13 +543,15 @@ with tab_meal:
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     d_str = meal_date.strftime("%Y-%m-%d")
     for cat, name, amt in final_items:
-      append_row(
+      add_record(
           "meal_logs",
-          meal_cols,
+          SHEET_SCHEMAS["meal_logs"],
           [d_str, meal_type, cat, name, amt, meal_memo, now_str],
       )
       if master_df.empty or name not in master_df["food_name"].astype(str).values:
-        append_row("food_master", master_cols, [name, cat, now_str])
+        add_record(
+            "food_master", SHEET_SCHEMAS["food_master"], [name, cat, now_str]
+        )
     st.balloons()
     st.success("ごはんを記録したよ！🎉")
     st.rerun()
@@ -620,9 +568,9 @@ with tab_meal:
     st.write("")
     if st.button("🍼 ミルク保存", use_container_width=True):
       now_dt = datetime.now()
-      append_row(
+      add_record(
           "milk_logs",
-          milk_cols,
+          SHEET_SCHEMAS["milk_logs"],
           [
               now_dt.strftime("%Y-%m-%d"),
               now_dt.strftime("%H:%M"),
@@ -710,9 +658,9 @@ with tab_sched:
 
   if st.button("💾 スケジュールを保存する", use_container_width=True):
     sched_payload = {k: v.strftime("%H:%M") for k, v in adjusted_times.items()}
-    append_row(
+    add_record(
         "schedule_logs",
-        sched_cols,
+        SHEET_SCHEMAS["schedule_logs"],
         [
             sched_date.strftime("%Y-%m-%d"),
             json.dumps(sched_payload, ensure_ascii=False),
@@ -720,7 +668,7 @@ with tab_sched:
             datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         ],
     )
-    st.success("タイムスケジュールを保存したよ！✨")
+    st.success("タイムスケジュールを記録したよ！✨")
 
 # ==========================================
 # 📈 タブ4：身長・体重＆成長曲線グラフ
@@ -755,8 +703,10 @@ with tab_growth:
     )
 
   if st.button("📏 測定値を記録する", use_container_width=True):
-    append_row(
-        "growth_logs", growth_cols, [g_date.strftime("%Y-%m-%d"), g_height, g_weight]
+    add_record(
+        "growth_logs",
+        SHEET_SCHEMAS["growth_logs"],
+        [g_date.strftime("%Y-%m-%d"), g_height, g_weight],
     )
     st.success("身長・体重を記録したよ！🌱")
     st.rerun()
@@ -881,12 +831,11 @@ with tab_photo:
       """
     <div class="happy-card">
         <b>Googleフォトの「ときちか」アルバム連携エリア</b><br>
-        下のボタンからアルバムをすぐ開けるよ。今後はカレンダーの日付と連動して写真を見やすくしていく予定！
+        下のボタンからGoogleフォトをすぐ開けるよ！
     </div>
     """,
       unsafe_allow_html=True,
   )
-  album_link = st.secrets.get(
-      "GOOGLE_PHOTO_ALBUM_URL", "https://photos.google.com/"
+  st.link_button(
+      "📱 Googleフォトを開く", "https://photos.google.com/", use_container_width=True
   )
-  st.link_button("📱 Googleフォトのアルバムを開く", album_link, use_container_width=True)
