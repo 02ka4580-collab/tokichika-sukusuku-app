@@ -13,57 +13,159 @@ st.set_page_config(
 )
 
 # ==========================================
-# 🎨 ハッピー＆キッズ デザイン CSS
+# 🎨 サンプル風 ハッピー＆キッズ UI CSS
 # ==========================================
 st.markdown(
     """
 <style>
-    .stApp {
-        background-color: #FFFDF5;
-        font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+    @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap');
+
+    html, body, [class*="css"], .stApp {
+        background-color: #FFFDF6 !important;
+        font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif !important;
+        color: #4A3525 !important;
+        font-size: 16px !important;
     }
+
+    /* 上部余白を少し詰めてスマホで見やすく */
+    .block-container {
+        padding-top: 1.2rem !important;
+        padding-bottom: 3rem !important;
+        max-width: 680px !important;
+    }
+
+    /* ヘッダーバナー */
     .happy-header {
-        background: linear-gradient(135deg, #FFD54F 0%, #FFB74D 100%);
-        padding: 18px;
-        border-radius: 22px;
+        background: linear-gradient(135deg, #FFE066 0%, #FFB347 65%, #FF9E64 100%);
+        padding: 22px 18px;
+        border-radius: 26px;
         text-align: center;
-        color: #4E342E;
-        box-shadow: 0 4px 12px rgba(255, 183, 77, 0.3);
-        margin-bottom: 14px;
+        color: #4A2E1B;
+        border: 3px solid #FFF8DC;
+        box-shadow: 0 8px 20px rgba(255, 168, 76, 0.28);
+        margin-bottom: 18px;
     }
     .happy-header h1 {
         margin: 0;
-        font-size: 1.55rem;
-        font-weight: 800;
+        font-size: 1.85rem !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.03em;
+        line-height: 1.35;
+        text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+    }
+    .happy-sub-icons {
+        font-size: 1.35rem;
+        margin-top: 4px;
     }
     .age-badge {
         display: inline-block;
         background-color: #FFFFFF;
         color: #E65100;
-        padding: 4px 14px;
-        border-radius: 20px;
-        font-weight: bold;
-        font-size: 0.9rem;
-        margin-top: 8px;
+        padding: 7px 18px;
+        border-radius: 999px;
+        font-weight: 800 !important;
+        font-size: 1.02rem !important;
+        margin-top: 12px;
+        box-shadow: 0 3px 8px rgba(180, 95, 20, 0.14);
     }
+
+    /* タブの見た目を大きくポップに */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 6px;
+        background-color: #FFF3D1;
+        padding: 6px;
+        border-radius: 20px;
+        border: 2px solid #FFE082;
+    }
+    .stTabs [data-baseweb="tab"] {
+        height: auto !important;
+        padding: 10px 12px !important;
+        border-radius: 15px !important;
+        font-weight: 800 !important;
+        font-size: 0.98rem !important;
+        color: #6D4C41 !important;
+    }
+    .stTabs [aria-selected="true"] {
+        background-color: #FFFFFF !important;
+        color: #E65100 !important;
+        box-shadow: 0 3px 8px rgba(255, 152, 0, 0.2) !important;
+    }
+
+    /* セクション見出し */
+    .section-banner {
+        background: #FFF6DC;
+        border-left: 7px solid #FF9800;
+        border-radius: 14px;
+        padding: 11px 15px;
+        font-size: 1.25rem !important;
+        font-weight: 800 !important;
+        color: #4E342E;
+        margin: 14px 0 12px 0;
+    }
+    .sub-heading {
+        font-size: 1.12rem !important;
+        font-weight: 800 !important;
+        color: #5D4037;
+        margin: 12px 0 8px 0;
+    }
+
+    /* カード */
     .happy-card {
         background-color: #FFFFFF;
-        border: 2px solid #FFE082;
-        border-radius: 18px;
-        padding: 14px 16px;
-        margin-bottom: 12px;
-        box-shadow: 0 3px 8px rgba(0,0,0,0.04);
+        border: 2.5px solid #FFD54F;
+        border-radius: 22px;
+        padding: 16px 18px;
+        margin-bottom: 14px;
+        font-size: 1.05rem !important;
+        line-height: 1.6;
+        box-shadow: 0 5px 14px rgba(255, 183, 77, 0.14);
     }
     .copy-box {
         background: #FFFDE7;
-        border: 1.5px dashed #FFB74D;
-        border-radius: 14px;
-        padding: 12px;
-        margin: 8px 0;
-    }
-    div.stButton > button {
+        border: 2.5px dashed #FFA726;
         border-radius: 20px;
-        font-weight: bold;
+        padding: 16px;
+        margin: 12px 0;
+        font-size: 1.05rem !important;
+        box-shadow: 0 4px 10px rgba(255, 167, 38, 0.12);
+    }
+
+    /* フォームラベル・入力欄の文字拡大 */
+    label, .stRadio label p, .stCheckbox label p, .stSelectbox label p, .stTextInput label p, .stDateInput label p, .stNumberInput label p, .stMultiSelect label p {
+        font-size: 1.05rem !important;
+        font-weight: 700 !important;
+        color: #4E342E !important;
+    }
+    input, textarea {
+        font-size: 1.05rem !important;
+        border-radius: 14px !important;
+    }
+    div[data-baseweb="select"] > div {
+        border-radius: 14px !important;
+        min-height: 46px !important;
+        font-size: 1.05rem !important;
+    }
+
+    /* ボタンをぷっくり大きく */
+    div.stButton > button {
+        background: linear-gradient(180deg, #FFA726 0%, #FB8C00 100%) !important;
+        color: #FFFFFF !important;
+        border: none !important;
+        border-radius: 999px !important;
+        padding: 12px 22px !important;
+        min-height: 50px !important;
+        font-size: 1.08rem !important;
+        font-weight: 800 !important;
+        box-shadow: 0 5px 0 #E65100, 0 8px 14px rgba(230, 81, 0, 0.22) !important;
+        transition: all 0.12s ease !important;
+    }
+    div.stButton > button:hover {
+        transform: translateY(-1px) !important;
+        filter: brightness(1.03);
+    }
+    div.stButton > button:active {
+        transform: translateY(3px) !important;
+        box-shadow: 0 2px 0 #E65100 !important;
     }
 </style>
 """,
@@ -228,7 +330,8 @@ def classify_food(food_name: str, master_df: pd.DataFrame) -> str | None:
 st.markdown(
     f"""
 <div class="happy-header">
-    <h1>🧸 ときちかのすくすく日記 🌈</h1>
+    <h1>🧸 ときちかのすくすく日記</h1>
+    <div class="happy-sub-icons">🌈🎈☀️</div>
     <div class="age-badge">{get_age_text()}（2025.10.3生）👨‍👩‍👦 夫婦で共有中</div>
 </div>
 """,
@@ -263,9 +366,9 @@ ml_options = [f"{ml}ml" for ml in range(10, 310, 10)]
 
 tab_cal, tab_meal, tab_sched, tab_growth, tab_photo = st.tabs([
     "📅 カレンダー",
-    "🍽️ ごはん・ミルク",
+    "🍽️ ごはん",
     "🕒 スケジュール",
-    "📈 成長記録",
+    "📈 成長",
     "📸 アルバム",
 ])
 
@@ -273,7 +376,12 @@ tab_cal, tab_meal, tab_sched, tab_growth, tab_photo = st.tabs([
 # 📅 タブ1：カレンダー（月・週表示＋イベント）
 # ==========================================
 with tab_cal:
-  st.subheader("📅 カレンダー＆イベント")
+  st.markdown(
+      '<div class="section-banner">📅 カレンダー＆イベント</div>',
+      unsafe_allow_html=True,
+  )
+
+  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
   view_mode = st.radio(
       "表示モード", ["月表示", "週表示"], horizontal=True, key="cal_view_mode"
   )
@@ -281,14 +389,19 @@ with tab_cal:
       "日付を選ぶ", value=date.today(), key="cal_selected_date"
   )
   sel_cal_str = selected_cal_date.strftime("%Y-%m-%d")
+  st.markdown("</div>", unsafe_allow_html=True)
 
-  # イベント登録
-  st.markdown("##### 🌟 イベント・記念日を追加")
+  # イベント登録カード
+  st.markdown(
+      '<div class="sub-heading">🌟 イベント・記念日を追加</div>',
+      unsafe_allow_html=True,
+  )
+  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
   ev_title = st.text_input(
       "できごと（例：初めて歩いた！🎉）", key="ev_title_input"
   )
   ev_memo = st.text_input("ひとことメモ（任意）", key="ev_memo_input")
-  if st.button("イベントを保存する 📌", key="save_ev_btn"):
+  if st.button("イベントを保存する 📌", key="save_ev_btn", use_container_width=True):
     if ev_title.strip():
       append_row(
           "calendar_events", event_cols, [sel_cal_str, ev_title.strip(), ev_memo]
@@ -297,10 +410,13 @@ with tab_cal:
       st.rerun()
     else:
       st.warning("できごとを入力してね！")
+  st.markdown("</div>", unsafe_allow_html=True)
 
-  st.markdown("---")
   if view_mode == "月表示":
-    st.markdown(f"#### 🗓️ {selected_cal_date.strftime('%Y年%m月')} のイベント一覧")
+    st.markdown(
+        f'<div class="sub-heading">🗓️ {selected_cal_date.strftime("%Y年%m月")} のイベント一覧</div>',
+        unsafe_allow_html=True,
+    )
     ym_prefix = selected_cal_date.strftime("%Y-%m")
     month_evs = (
         event_df[event_df["date"].astype(str).str.startswith(ym_prefix)]
@@ -308,20 +424,24 @@ with tab_cal:
         else pd.DataFrame()
     )
     if month_evs.empty:
-      st.info("この月のイベントはまだないよ。")
+      st.markdown(
+          '<div class="happy-card">この月のイベントはまだないよ 🌱</div>',
+          unsafe_allow_html=True,
+      )
     else:
       for _, r in month_evs.iterrows():
         memo_val = str(r.get("memo", "")).strip()
-        memo_html = f"（{memo_val}）" if memo_val else ""
+        memo_html = f"<br><span style='color:#795548;'>💬 {memo_val}</span>" if memo_val else ""
         st.markdown(
-            f'<div class="happy-card">🌟 <b>{r["date"]}</b>：{r["event_title"]}{memo_html}</div>',
+            f'<div class="happy-card">🌟 <b>{r["date"]}</b><br><span style="font-size:1.15rem;">{r["event_title"]}</span>{memo_html}</div>',
             unsafe_allow_html=True,
         )
   else:
     start_week = selected_cal_date - timedelta(days=selected_cal_date.weekday())
     st.markdown(
-        f"#### 📆 週表示（{start_week.strftime('%m/%d')} 〜"
-        f" {(start_week + timedelta(days=6)).strftime('%m/%d')}）"
+        f'<div class="sub-heading">📆 週表示（{start_week.strftime("%m/%d")} 〜'
+        f' {(start_week + timedelta(days=6)).strftime("%m/%d")}）</div>',
+        unsafe_allow_html=True,
     )
     for i in range(7):
       d_cur = start_week + timedelta(days=i)
@@ -342,8 +462,8 @@ with tab_cal:
           else "イベントなし"
       )
       st.markdown(
-          f'<div class="happy-card"><b>{d_cur.strftime("%m/%d (%a)")}</b>'
-          f'｜🍽️ {len(day_meals)}品｜🌟 {ev_txt}</div>',
+          f'<div class="happy-card"><span style="font-size:1.12rem;"><b>{d_cur.strftime("%m/%d (%a)")}</b></span><br>'
+          f'🍽️ {len(day_meals)}品 ｜ 🌟 {ev_txt}</div>',
           unsafe_allow_html=True,
       )
 
@@ -351,7 +471,12 @@ with tab_cal:
 # 🍽️ タブ2：ごはん・ミルク登録＆コピペ
 # ==========================================
 with tab_meal:
-  st.subheader("🍽️ ごはん記録（朝・昼・夜・おやつ）")
+  st.markdown(
+      '<div class="section-banner">🍽️ ごはん記録（朝・昼・夜・おやつ）</div>',
+      unsafe_allow_html=True,
+  )
+
+  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
   m_col1, m_col2 = st.columns(2)
   with m_col1:
     meal_date = st.date_input("日付", value=date.today(), key="meal_date_val")
@@ -362,7 +487,6 @@ with tab_meal:
         key="meal_type_val",
     )
 
-  # 直近で食べた順に重複排除した履歴
   recent_foods = []
   if not meal_df.empty:
     for f in meal_df["food_name"].astype(str).iloc[::-1]:
@@ -375,8 +499,13 @@ with tab_meal:
       options=recent_foods,
       placeholder="タップして複数選択できるよ",
   )
+  st.markdown("</div>", unsafe_allow_html=True)
 
-  st.markdown("##### 主食・おかず・デザート入力（自動振り分け＋5g刻み）")
+  st.markdown(
+      '<div class="sub-heading">🥗 主食・おかず・デザート入力（5g刻み）</div>',
+      unsafe_allow_html=True,
+  )
+  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
   c1, c2 = st.columns([3, 1])
   with c1:
     shushoku_name = st.text_input(
@@ -385,7 +514,7 @@ with tab_meal:
   with c2:
     shushoku_amt = st.selectbox(
         "主食の量", g_options, index=15, key="shushoku_amt"
-    )  # 80g
+    )
 
   c3, c4 = st.columns([3, 1])
   with c3:
@@ -393,7 +522,7 @@ with tab_meal:
   with c4:
     okazu_amt = st.selectbox(
         "おかずの量", g_options, index=19, key="okazu_amt"
-    )  # 100g
+    )
 
   c5, c6 = st.columns([3, 1])
   with c5:
@@ -403,7 +532,7 @@ with tab_meal:
   with c6:
     dessert_amt = st.selectbox(
         "デザートの量", g_options, index=5, key="dessert_amt"
-    )  # 30g
+    )
 
   extra_food = st.text_input(
       "➕ 追加の食べ物（あれば「、」区切り）", placeholder="例：かぼちゃ、納豆"
@@ -411,8 +540,8 @@ with tab_meal:
   meal_memo = st.text_input(
       "📝 メモ（任意）", placeholder="例：完食！ご機嫌だった"
   )
+  st.markdown("</div>", unsafe_allow_html=True)
 
-  # 入力アイテムの自動分類チェック
   candidate_pairs = [
       (shushoku_name, shushoku_amt, "主食"),
       (okazu_name, okazu_amt, "おかず"),
@@ -442,23 +571,25 @@ with tab_meal:
     h_cat = classify_food(h_food, master_df) or "おかず"
     final_items.append((h_cat, h_food, "なし"))
 
-  # 表示＆コピペ用テキスト生成
   display_parts = [f"{cat} {name}" for cat, name, _ in final_items]
   copy_str = " ".join([name for _, name, _ in final_items])
 
   st.markdown('<div class="copy-box">', unsafe_allow_html=True)
-  st.markdown("**📋 連絡帳コピペ用プレビュー**")
+  st.markdown(
+      '<div class="sub-heading" style="margin-top:0;">📋 連絡帳コピペ用プレビュー</div>',
+      unsafe_allow_html=True,
+  )
   for p in display_parts:
     st.write(f"・{p}")
   st.code(copy_str, language=None)
   st.components.v1.html(
       f"""
       <button onclick="navigator.clipboard.writeText({json.dumps(copy_str)}); this.innerText='✅ コピーしたよ！';"
-      style="background:#FF8A65;color:white;border:none;padding:8px 14px;border-radius:16px;font-weight:bold;cursor:pointer;width:100%;">
+      style="background:linear-gradient(180deg,#FFA726 0%,#FB8C00 100%);color:white;border:none;padding:10px 16px;border-radius:999px;font-weight:800;font-size:16px;cursor:pointer;width:100%;box-shadow:0 4px 0 #E65100;">
       📋 ワンタップでコピー（{copy_str}）
       </button>
       """,
-      height=44,
+      height=52,
   )
   st.markdown("</div>", unsafe_allow_html=True)
 
@@ -477,13 +608,16 @@ with tab_meal:
     st.success("ごはんを記録したよ！🎉")
     st.rerun()
 
-  # ミルク別枠（10ml刻み）
-  st.markdown("---")
-  st.markdown("##### 🍼 ミルク記録（別枠・10ml刻み）")
+  st.markdown(
+      '<div class="sub-heading">🍼 ミルク記録（別枠・10ml刻み）</div>',
+      unsafe_allow_html=True,
+  )
+  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
   mk1, mk2 = st.columns([2, 1])
   with mk1:
-    milk_amt = st.selectbox("ミルク量", ml_options, index=15)  # 160ml
+    milk_amt = st.selectbox("ミルク量", ml_options, index=15)
   with mk2:
+    st.write("")
     if st.button("🍼 ミルク保存", use_container_width=True):
       now_dt = datetime.now()
       append_row(
@@ -498,22 +632,29 @@ with tab_meal:
       )
       st.success(f"{now_dt.strftime('%H:%M')} に {milk_amt} を記録したよ！")
       st.rerun()
+  st.markdown("</div>", unsafe_allow_html=True)
 
 # ==========================================
 # 🕒 タブ3：1日のタイムスケジュール（固定＋ドラッグ調整）
 # ==========================================
 with tab_sched:
-  st.subheader("🕒 1日のタイムスケジュール")
+  st.markdown(
+      '<div class="section-banner">🕒 1日のタイムスケジュール</div>',
+      unsafe_allow_html=True,
+  )
+
+  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
   sched_date = st.date_input(
       "スケジュール日付", value=date.today(), key="sched_date_val"
   )
   is_weekend = sched_date.weekday() in [5, 6]
   day_label = "休日・祝日" if is_weekend else "平日"
-  st.info(
-      f"📅 {day_label}の初期スケジュールをセット中。スライダーをドラッグして時間を調整できるよ！"
+  st.markdown(
+      f"📅 <b>{day_label}</b>の初期スケジュールをセット中。スライダーをドラッグして時間を調整できるよ！",
+      unsafe_allow_html=True,
   )
+  st.markdown("</div>", unsafe_allow_html=True)
 
-  # 固定初期値（平日/休日で切り替え）
   base_items: list[tuple[str, str, time]] = [
       ("🛌 起床", "wakeup", time(6, 30)),
       ("🍽️ 朝食", "breakfast", time(7, 0)),
@@ -530,6 +671,7 @@ with tab_sched:
       ("💤 就寝", "sleep", time(20, 0)),
   ])
 
+  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
   adjusted_times = {}
   for label, key_id, default_t in base_items:
     adjusted_times[label] = st.slider(
@@ -540,27 +682,31 @@ with tab_sched:
         step=timedelta(minutes=5),
         key=f"slider_{key_id}_{sched_date}",
     )
+  st.markdown("</div>", unsafe_allow_html=True)
 
-  # クイック記録（おしっこ・うんち・保湿）
-  st.markdown("##### ⚡️ おしっこ・うんち・保湿クイック記録")
+  st.markdown(
+      '<div class="sub-heading">⚡️ おしっこ・うんち・保湿クイック記録</div>',
+      unsafe_allow_html=True,
+  )
+  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
   q_key = f"quick_logs_{sched_date}"
   if q_key not in st.session_state:
     st.session_state[q_key] = []
 
   q1, q2, q3 = st.columns(3)
   now_hm = datetime.now().strftime("%H:%M")
-  if q1.button(f"🚽 おしっこ ({now_hm})", use_container_width=True):
+  if q1.button(f"🚽 おしっこ\n({now_hm})", use_container_width=True):
     st.session_state[q_key].append(f"{now_hm} 🚽 おしっこ")
-  if q2.button(f"💩 うんち ({now_hm})", use_container_width=True):
+  if q2.button(f"💩 うんち\n({now_hm})", use_container_width=True):
     st.session_state[q_key].append(f"{now_hm} 💩 うんち")
-  if q3.button(f"🧴 保湿 ({now_hm})", use_container_width=True):
+  if q3.button(f"🧴 保湿\n({now_hm})", use_container_width=True):
     st.session_state[q_key].append(f"{now_hm} 🧴 保湿")
 
   if st.session_state[q_key]:
-    st.markdown('<div class="happy-card">', unsafe_allow_html=True)
+    st.markdown("<hr>", unsafe_allow_html=True)
     for item in st.session_state[q_key]:
       st.write(f"・{item}")
-    st.markdown("</div>", unsafe_allow_html=True)
+  st.markdown("</div>", unsafe_allow_html=True)
 
   if st.button("💾 スケジュールを保存する", use_container_width=True):
     sched_payload = {k: v.strftime("%H:%M") for k, v in adjusted_times.items()}
@@ -580,7 +726,12 @@ with tab_sched:
 # 📈 タブ4：身長・体重＆成長曲線グラフ
 # ==========================================
 with tab_growth:
-  st.subheader("📈 身長・体重＆成長曲線（男の子 0〜2歳）")
+  st.markdown(
+      '<div class="section-banner">📈 身長・体重＆成長曲線（男の子 0〜2歳）</div>',
+      unsafe_allow_html=True,
+  )
+
+  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
   g_col1, g_col2, g_col3 = st.columns(3)
   with g_col1:
     g_date = st.date_input("測定日", value=date.today(), key="growth_date_val")
@@ -609,8 +760,8 @@ with tab_growth:
     )
     st.success("身長・体重を記録したよ！🌱")
     st.rerun()
+  st.markdown("</div>", unsafe_allow_html=True)
 
-  # 厚生労働省 乳幼児身体発育調査（男の子 0〜24ヶ月 3〜97パーセンタイル目安）
   std_df = pd.DataFrame({
       "month": [0, 1, 2, 3, 6, 9, 12, 15, 18, 21, 24],
       "h_min": [
@@ -643,7 +794,6 @@ with tab_growth:
       "w_max": [4.3, 5.8, 7.3, 8.3, 9.9, 10.9, 11.6, 12.3, 13.0, 13.7, 14.5],
   })
 
-  # 記録データを月齢に変換
   birth_d = date(2025, 10, 3)
   plot_rows = []
   if not growth_df.empty:
@@ -660,7 +810,6 @@ with tab_growth:
         })
       except Exception:
         pass
-  # 現在の入力値もプレビュー点として含める
   cur_m = (g_date.year - birth_d.year) * 12 + (g_date.month - birth_d.month) - (
       1 if g_date.day < birth_d.day else 0
   )
@@ -669,15 +818,16 @@ with tab_growth:
   )
   my_plot_df = pd.DataFrame(plot_rows).sort_values("month")
 
+  st.markdown('<div class="happy-card">', unsafe_allow_html=True)
   fig, (ax_h, ax_w) = plt.subplots(2, 1, figsize=(6.5, 6.5), dpi=130)
-  fig.patch.set_facecolor("#FFFDF5")
+  fig.patch.set_facecolor("#FFFDF6")
 
   ax_h.fill_between(
       std_df["month"],
       std_df["h_min"],
       std_df["h_max"],
       color="#FFB74D",
-      alpha=0.2,
+      alpha=0.22,
       label="身長標準範囲 (3-97%)",
   )
   ax_h.plot(
@@ -685,7 +835,7 @@ with tab_growth:
       my_plot_df["height"],
       marker="o",
       color="#FF7043",
-      linewidth=2,
+      linewidth=2.2,
       label="ときちか",
   )
   ax_h.set_title("身長 (cm)")
@@ -698,7 +848,7 @@ with tab_growth:
       std_df["w_min"],
       std_df["w_max"],
       color="#64B5F6",
-      alpha=0.2,
+      alpha=0.22,
       label="体重標準範囲 (3-97%)",
   )
   ax_w.plot(
@@ -706,7 +856,7 @@ with tab_growth:
       my_plot_df["weight"],
       marker="s",
       color="#1E88E5",
-      linewidth=2,
+      linewidth=2.2,
       label="ときちか",
   )
   ax_w.set_title("体重 (kg)")
@@ -717,17 +867,21 @@ with tab_growth:
 
   plt.tight_layout()
   st.pyplot(fig)
+  st.markdown("</div>", unsafe_allow_html=True)
 
 # ==========================================
 # 📸 タブ5：Googleフォト（ときちかアルバム）
 # ==========================================
 with tab_photo:
-  st.subheader("📸 ときちかアルバム（Googleフォト連携）")
+  st.markdown(
+      '<div class="section-banner">📸 ときちかアルバム（Googleフォト連携）</div>',
+      unsafe_allow_html=True,
+  )
   st.markdown(
       """
     <div class="happy-card">
         <b>Googleフォトの「ときちか」アルバム連携エリア</b><br>
-        まずはアルバムをワンタップで開ける導線を用意しています。API認証を設定すると、カレンダーの日付ごとの写真をここへ呼び出せるように拡張できます。
+        下のボタンからアルバムをすぐ開けるよ。今後はカレンダーの日付と連動して写真を見やすくしていく予定！
     </div>
     """,
       unsafe_allow_html=True,
@@ -735,4 +889,4 @@ with tab_photo:
   album_link = st.secrets.get(
       "GOOGLE_PHOTO_ALBUM_URL", "https://photos.google.com/"
   )
-  st.link_button("📱 Googleフォトのアルバムを開く", album_link)
+  st.link_button("📱 Googleフォトのアルバムを開く", album_link, use_container_width=True)
