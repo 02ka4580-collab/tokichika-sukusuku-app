@@ -1,3 +1,6 @@
+import json
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -27,8 +30,58 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# GASのウェブアプリURLをここに貼り付けると、URL入力の手間すらなくなります（空欄でもアプリ画面から設定可能）
-PRESET_GAS_URL = "https://script.google.com/macros/s/AKfycbzuQEtnG4ekYMZXzC8fQy5E3G3k5b94C9_SBaLwWhehqSh9-kx3eq3bhFki2u6BK0ozu/exec"
+GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzuQEtnG4ekYMZXzC8fQy5E3G3k5b94C9_SBaLwWhehqSh9-kx3eq3bhFki2u6BK0ozu/exec"
+
+
+def fetch_cloud_payload(url: str) -> dict:
+  sep = "&" if "?" in url else "?"
+  target = f"{url}{sep}t=1"
+  req = Request(target, headers={"User-Agent": "Mozilla/5.0"})
+  with urlopen(req, timeout=15) as resp:
+    raw = resp.read().decode("utf-8", errors="replace")
+    return json.loads(raw)
+
+
+def push_cloud_payload(url: str, payload_obj: dict) -> dict:
+  body_bytes = json.dumps({"payload": payload_obj}, ensure_ascii=False).encode(
+      "utf-8"
+  )
+  req = Request(
+      url,
+      data=body_bytes,
+      headers={
+          "Content-Type": "text/plain;charset=utf-8",
+          "User-Agent": "Mozilla/5.0",
+      },
+      method="POST",
+  )
+  with urlopen(req, timeout=15) as resp:
+    raw = resp.read().decode("utf-8", errors="replace")
+    return json.loads(raw)
+
+
+# クエリパラメータ経由でPython側からGAS通信を実行するブリッジ
+q_action = st.query_params.get("sync_action", "")
+q_data = st.query_params.get("sync_payload", "")
+
+if q_action in ("pull", "push"):
+  try:
+    if q_action == "pull":
+      res = fetch_cloud_payload(GAS_WEB_APP_URL)
+      result_json = json.dumps(res, ensure_ascii=False)
+    else:
+      parsed_payload = json.loads(q_data) if q_data else {}
+      res = push_cloud_payload(GAS_WEB_APP_URL, parsed_payload)
+      result_json = json.dumps(res, ensure_ascii=False)
+  except Exception as e:
+    result_json = json.dumps(
+        {"ok": False, "error": str(e)}, ensure_ascii=False
+    )
+
+  st.markdown(
+      f'<textarea id="py-sync-result" style="display:none;">{result_json}</textarea>',
+      unsafe_allow_html=True,
+  )
 
 
 APP_HTML = r"""
@@ -65,7 +118,6 @@ APP_HTML = r"""
     padding: 12px 12px 64px 12px;
   }
 
-  /* コンパクトヘッダー */
   .top-header {
     display: flex;
     align-items: center;
@@ -113,7 +165,6 @@ APP_HTML = r"""
   .sync-dot.busy { background: #F39C12; }
   .sync-dot.err { background: #E74C3C; }
 
-  /* 上部・付箋タブ */
   .storybook-nav-wrap {
     position: relative;
     padding: 0 6px 12px 6px;
@@ -167,7 +218,6 @@ APP_HTML = r"""
   .top-tab[data-tab="growth"] { background: #A9D6FF; }
   .top-tab[data-tab="photo"]  { background: #FBC2D9; }
 
-  /* 共通カード・部品 */
   .card {
     background: var(--card);
     border-radius: 18px;
@@ -232,7 +282,6 @@ APP_HTML = r"""
   .page.active { display: block; animation: fadeIn 0.2s ease; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* カレンダー（月・週・日） */
   .cal-nav {
     display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
   }
@@ -268,7 +317,6 @@ APP_HTML = r"""
   .week-row.selected { border: 2px solid var(--accent); background: #FFF6EC; }
   .week-date-box { width: 46px; text-align: center; font-weight: 800; font-size: 12px; flex-shrink: 0; }
 
-  /* 日表示：絵本アルバム・日記風 */
   .diary-sheet {
     background: #FFFEFA;
     border: 2px solid #F5E1C8;
@@ -311,7 +359,6 @@ APP_HTML = r"""
   }
   .mini-tl-row:last-child { border-bottom: none; }
 
-  /* ごはん入力行 */
   .meal-cat-group { margin-bottom: 10px; }
   .meal-row {
     display: grid;
@@ -354,7 +401,6 @@ APP_HTML = r"""
     margin-bottom: 8px; word-break: break-all;
   }
 
-  /* ぴよログ風タイムスケジュール */
   .piyo-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .sum-badge {
     display: inline-flex; align-items: center; gap: 4px;
@@ -401,7 +447,6 @@ APP_HTML = r"""
   }
   .quick-btn:active { transform: scale(0.95); }
 
-  /* モーダル */
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(50, 35, 25, 0.44);
     z-index: 90; display: none; align-items: center; justify-content: center; padding: 16px;
@@ -424,7 +469,6 @@ APP_HTML = r"""
 <body>
 <div class="app-shell">
 
-  <!-- コンパクトヘッダー（右上に夫婦同期ボタン付き） -->
   <header class="top-header">
     <div class="header-left">
       <span class="ico" data-svg="bear"></span>
@@ -432,14 +476,13 @@ APP_HTML = r"""
     </div>
     <div class="header-right">
       <div class="age-pill" id="ageBadge"></div>
-      <button class="sync-pill-btn" onclick="openSyncModal()" title="夫婦同期設定">
+      <button class="sync-pill-btn" onclick="openSyncModal()" title="夫婦同期">
         <span class="sync-dot" id="syncDot"></span>
         <span id="syncText">同期</span>
       </button>
     </div>
   </header>
 
-  <!-- 上部の付箋タブ -->
   <div class="storybook-nav-wrap">
     <nav class="top-sticky-nav" id="topStickyNav">
       <button class="top-tab active" data-tab="cal" onclick="switchTab('cal')">
@@ -460,7 +503,6 @@ APP_HTML = r"""
     </nav>
   </div>
 
-  <!-- カレンダー画面（月・週・日表示） -->
   <section id="page-cal" class="page active">
     <div class="card">
       <div class="seg-group">
@@ -488,7 +530,6 @@ APP_HTML = r"""
     </div>
   </section>
 
-  <!-- ごはん・ミルク画面 -->
   <section id="page-meal" class="page">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -534,7 +575,6 @@ APP_HTML = r"""
     </div>
   </section>
 
-  <!-- ぴよログ風 タイムスケジュール画面 -->
   <section id="page-sched" class="page">
     <div class="card" style="padding:12px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -556,7 +596,6 @@ APP_HTML = r"""
     </div>
   </section>
 
-  <!-- 成長曲線画面 -->
   <section id="page-growth" class="page">
     <div class="card">
       <div class="section-title"><span class="ico" data-svg="growth"></span>身長・体重を記録</div>
@@ -584,7 +623,6 @@ APP_HTML = r"""
     </div>
   </section>
 
-  <!-- アルバム画面 -->
   <section id="page-photo" class="page">
     <div class="card">
       <div class="section-title"><span class="ico" data-svg="photo"></span>Googleフォト（ときちかアルバム）</div>
@@ -598,7 +636,6 @@ APP_HTML = r"""
   </section>
 </div>
 
-<!-- 時間設定・編集モーダル -->
 <div class="modal-backdrop" id="schedModal">
   <div class="modal-box">
     <div class="section-title" id="modalTitle">時間を設定して追加</div>
@@ -623,23 +660,20 @@ APP_HTML = r"""
   </div>
 </div>
 
-<!-- 夫婦同期設定モーダル -->
 <div class="modal-backdrop" id="syncModal">
   <div class="modal-box">
-    <div class="section-title"><span class="ico" data-svg="sync"></span>夫婦リアルタイム同期設定</div>
-    <p style="font-size:11.5px; color:var(--muted); margin:0 0 10px 0; line-height:1.5;">
-      スプレッドシートのGASウェブアプリURLを1回だけ設定すると、パパとママのスマホ間で自動同期されます。
+    <div class="section-title"><span class="ico" data-svg="sync"></span>夫婦同期</div>
+    <p style="font-size:11.5px; color:var(--muted); margin:0 0 8px 0; line-height:1.5;">
+      スプレッドシート経由でパパとママの記録を同期します。
     </p>
-    <label class="field-label">GASウェブアプリURL（...exec）</label>
-    <input id="gasUrlInput" class="text-input" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:8px;" />
-    <div id="syncLastInfo" style="font-size:11px; color:var(--muted); margin-bottom:10px;"></div>
-    <div class="modal-actions" style="margin-top:8px;">
-      <button class="btn-soft" style="flex:1;" onclick="pullFromCloud(true)">今すぐ受信</button>
+    <div id="syncLastInfo" style="font-size:11px; color:var(--muted); margin-bottom:8px;"></div>
+    <div id="syncErrDetail" style="font-size:11px; color:#C0392B; margin-bottom:10px; word-break:break-all;"></div>
+    <div class="modal-actions" style="margin-top:6px;">
+      <button class="btn-soft" style="flex:1;" onclick="pullFromCloud(true)">最新を受信</button>
       <button class="btn-soft" style="flex:1;" onclick="pushToCloud(true)">今すぐ送信</button>
     </div>
     <div class="modal-actions">
-      <button class="btn-soft" style="flex:1;" onclick="closeSyncModal()">閉じる</button>
-      <button class="btn-primary" style="flex:1.4;" onclick="saveGasUrl()">URLを保存して同期</button>
+      <button class="btn-primary" style="flex:1;" onclick="closeSyncModal()">閉じる</button>
     </div>
   </div>
 </div>
@@ -648,11 +682,8 @@ APP_HTML = r"""
 <div class="toast" id="toast"></div>
 
 <script>
-const PRESET_GAS_URL = "__PRESET_GAS_URL__";
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzuQEtnG4ekYMZXzC8fQy5E3G3k5b94C9_SBaLwWhehqSh9-kx3eq3bhFki2u6BK0ozu/exec";
 
-// ==========================================
-// オリジナルフラットSVGアイコン集
-// ==========================================
 const SVGS = {
   bear: `<svg viewBox="0 0 32 32" width="22" height="22"><circle cx="9" cy="9" r="4.5" fill="#C68642"/><circle cx="23" cy="9" r="4.5" fill="#C68642"/><circle cx="16" cy="17" r="10" fill="#D99B5E"/><ellipse cx="16" cy="20" rx="4.5" ry="3.5" fill="#FCE5CD"/><circle cx="12.5" cy="15" r="1.4" fill="#3E2F26"/><circle cx="19.5" cy="15" r="1.4" fill="#3E2F26"/><circle cx="16" cy="18.5" r="1.5" fill="#5A3A22"/></svg>`,
   cal: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4.5" width="18" height="16.5" rx="4" fill="#FFF" stroke="#C98A00" stroke-width="2"/><path d="M3 9.5h18" stroke="#C98A00" stroke-width="2"/><path d="M8 2.5v3.5M16 2.5v3.5" stroke="#C98A00" stroke-width="2.2" stroke-linecap="round"/><rect x="7" y="12.5" width="3.2" height="3.2" rx="0.8" fill="#FF964F"/><rect x="13.5" y="12.5" width="3.2" height="3.2" rx="0.8" fill="#7ED6A5"/></svg>`,
@@ -682,12 +713,8 @@ function hydrateIcons() {
   });
 }
 
-// ==========================================
-// 状態管理＆夫婦クラウド同期（GAS連携）
-// ==========================================
 const BIRTH = new Date(2025, 9, 3);
 const STORAGE_KEY = 'tokichika_nisshi_v2';
-const GAS_URL_KEY = 'tokichika_gas_url_v1';
 
 const DEFAULT_KEYWORDS = {
   main: ['ごはん','ご飯','おかゆ','軟飯','うどん','そうめん','パン','食パン','パスタ','おやき','おにぎり','米粉パン'],
@@ -695,16 +722,15 @@ const DEFAULT_KEYWORDS = {
   side: ['シチュー','鮭','しらす','カマス','豆腐','納豆','卵','ブロッコリー','にんじん','かぼちゃ','スープ','味噌汁','カレー','鶏','豚']
 };
 
-function getGasUrl() {
-  return (localStorage.getItem(GAS_URL_KEY) || PRESET_GAS_URL || '').trim();
-}
-
-function setSyncIndicator(status, label) {
+function setSyncIndicator(status, label, errMsg = '') {
   const dot = document.getElementById('syncDot');
   const txt = document.getElementById('syncText');
-  if (!dot || !txt) return;
-  dot.className = 'sync-dot ' + (status || '');
-  txt.textContent = label || '同期';
+  const errEl = document.getElementById('syncErrDetail');
+  if (dot && txt) {
+    dot.className = 'sync-dot ' + (status || '');
+    txt.textContent = label || '同期';
+  }
+  if (errEl) errEl.textContent = errMsg ? `詳細：${errMsg}` : '';
 }
 
 function loadState() {
@@ -756,26 +782,39 @@ function persist() {
   pushToCloud(false);
 }
 
-// クラウドへ送信（写真は容量対策でローカル保持、記録データはすべて同期）
-async function pushToCloud(manual) {
-  const url = getGasUrl();
-  if (!url) {
-    setSyncIndicator('', '未設定');
-    if (manual) showToast('先にGASのURLを設定してね');
-    return;
+// 親ウィンドウ（Streamlit）のURLクエリを更新してPython側でGAS通信させる
+function triggerServerSync(action, payloadObj = null) {
+  setSyncIndicator('busy', '同期中');
+  try {
+    const parentWin = window.parent || window;
+    const url = new URL(parentWin.location.href);
+    url.searchParams.set('sync_action', action);
+    if (payloadObj) {
+      url.searchParams.set('sync_payload', JSON.stringify(payloadObj));
+    } else {
+      url.searchParams.delete('sync_payload');
+    }
+    parentWin.location.href = url.toString();
+  } catch (e) {
+    setSyncIndicator('err', '失敗', e.message || String(e));
+    showToast('同期リクエストに失敗しました');
   }
+}
+
+async function pushToCloud(manual) {
+  const syncPayload = {
+    events: state.events,
+    meals: state.meals,
+    milks: state.milks,
+    recentFoods: state.recentFoods,
+    schedules: state.schedules,
+    diaryNotes: state.diaryNotes,
+    growth: state.growth
+  };
+  // まず直接fetchを試み、ダメならサーバー側リレーへフォールバック
   setSyncIndicator('busy', '送信中');
   try {
-    const syncPayload = {
-      events: state.events,
-      meals: state.meals,
-      milks: state.milks,
-      recentFoods: state.recentFoods,
-      schedules: state.schedules,
-      diaryNotes: state.diaryNotes,
-      growth: state.growth
-    };
-    const res = await fetch(url, {
+    const res = await fetch(GAS_WEB_APP_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ payload: syncPayload })
@@ -783,28 +822,18 @@ async function pushToCloud(manual) {
     const data = await res.json();
     if (data && data.ok) {
       lastCloudUpdated = data.updated_at || '';
-      setSyncIndicator('ok', '同期済');
-      if (manual) showToast('スプレッドシートへ送信しました');
-    } else {
-      setSyncIndicator('err', 'エラー');
+      setSyncIndicator('ok', '同期済', '');
+      if (manual) showToast('同期しました');
+      return;
     }
-  } catch (e) {
-    setSyncIndicator('err', '失敗');
-    if (manual) showToast('送信に失敗しました（URLを確認してね）');
-  }
+  } catch (e) {}
+  triggerServerSync('push', syncPayload);
 }
 
-// クラウドから最新データを受信して反映
 async function pullFromCloud(manual) {
-  const url = getGasUrl();
-  if (!url) {
-    setSyncIndicator('', '未設定');
-    if (manual) showToast('先にGASのURLを設定してね');
-    return;
-  }
   setSyncIndicator('busy', '受信中');
   try {
-    const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
+    const res = await fetch(GAS_WEB_APP_URL + (GAS_WEB_APP_URL.includes('?') ? '&' : '?') + 't=' + Date.now());
     const data = await res.json();
     if (data && data.ok) {
       lastCloudUpdated = data.updated_at || '';
@@ -820,35 +849,24 @@ async function pullFromCloud(manual) {
         saveLocalOnly();
         refreshAllViews();
       }
-      setSyncIndicator('ok', '同期済');
+      setSyncIndicator('ok', '同期済', '');
       if (manual) showToast('最新データを受信しました');
-    } else {
-      setSyncIndicator('err', 'エラー');
+      return;
     }
+    throw new Error(data && data.error ? data.error : '応答が不正です');
   } catch (e) {
-    setSyncIndicator('err', '失敗');
-    if (manual) showToast('受信に失敗しました（URLを確認してね）');
+    setSyncIndicator('err', '失敗', e.message || String(e));
+    if (manual) showToast('同期に失敗しました');
   }
 }
 
 function openSyncModal() {
-  document.getElementById('gasUrlInput').value = getGasUrl();
   document.getElementById('syncLastInfo').textContent = lastCloudUpdated
     ? `最終同期：${lastCloudUpdated}`
-    : 'URL未設定、またはまだ同期されていません';
+    : 'まだ同期されていません';
   document.getElementById('syncModal').classList.add('open');
 }
 function closeSyncModal() { document.getElementById('syncModal').classList.remove('open'); }
-function saveGasUrl() {
-  const val = document.getElementById('gasUrlInput').value.trim();
-  localStorage.setItem(GAS_URL_KEY, val);
-  closeSyncModal();
-  if (val) {
-    pullFromCloud(true);
-  } else {
-    setSyncIndicator('', '未設定');
-  }
-}
 
 function refreshAllViews() {
   renderCalendar();
@@ -918,9 +936,6 @@ function bindPullTabGesture() {
   });
 }
 
-// ==========================================
-// カレンダー（月・週・日表示）
-// ==========================================
 function setCalMode(m) {
   calMode = m;
   document.getElementById('btnViewMonth').classList.toggle('active', m === 'month');
@@ -1176,9 +1191,6 @@ function deleteDiaryPhoto(ds, idx) {
   renderCalendar();
 }
 
-// ==========================================
-// ごはん・おやつ・ミルク
-// ==========================================
 function initSelectOptions() {
   let mlHtml = '';
   for (let m = 10; m <= 300; m += 10) mlHtml += `<option value="${m}ml">${m}ml</option>`;
@@ -1412,9 +1424,6 @@ function saveMilk() {
   showToast(`${hm} ミルク ${ml}を記録しました`);
 }
 
-// ==========================================
-// ぴよログ風 タイムスケジュール
-// ==========================================
 function ensureDaySchedule(ds, shouldSync = false) {
   if (state.schedules[ds]) return;
   const d = new Date(ds + 'T00:00:00');
@@ -1571,9 +1580,6 @@ function deleteSchedItem() {
   showToast('削除しました');
 }
 
-// ==========================================
-// 成長曲線（SVG）
-// ==========================================
 function saveGrowth() {
   const d = document.getElementById('growDate').value || fmtDate(new Date());
   const h = parseFloat(document.getElementById('growH').value);
@@ -1633,7 +1639,6 @@ function renderGrowthChart() {
     buildChart('体重', 2, 16, wMin, wMax, pts.map(p => ({m:p.m, val:p.w})), '#64B5F6', '#2B82C9', 'kg');
 }
 
-// 初期起動
 hydrateIcons();
 updateAgeBadge();
 initSelectOptions();
@@ -1642,16 +1647,10 @@ document.getElementById('mealDate').value = selectedDateStr;
 document.getElementById('schedDate').value = selectedDateStr;
 document.getElementById('growDate').value = selectedDateStr;
 refreshAllViews();
-
-// 起動時にクラウドから最新データを受信（URL未設定なら「未設定」表示）
-if (getGasUrl()) {
-  pullFromCloud(false);
-} else {
-  setSyncIndicator('', '未設定');
-}
+pullFromCloud(false);
 </script>
 </body>
 </html>
 """
 
-components.html(APP_HTML.replace("__PRESET_GAS_URL__", PRESET_GAS_URL), height=900, scrolling=True)
+components.html(APP_HTML, height=900, scrolling=True)
