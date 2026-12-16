@@ -8,14 +8,13 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# Streamlit側の余白・標準ヘッダーを極限まで削ってアプリ画面を主役にする
 st.markdown(
     """
     <style>
         #MainMenu, footer, header { visibility: hidden; height: 0; }
         .stApp { background-color: #FFFBF4; }
         .block-container {
-            padding: 0.4rem 0 0 0 !important;
+            padding: 0.3rem 0 0 0 !important;
             max-width: 100% !important;
         }
         iframe {
@@ -44,11 +43,6 @@ APP_HTML = r"""
     --line: #F0E4D4;
     --accent: #FF964F;
     --accent-dark: #E87A30;
-    --yellow: #FFD966;
-    --mint: #7ED6A5;
-    --pink: #FF9EB5;
-    --sky: #7CC6FE;
-    --lavender: #B8A4F8;
     --shadow: 0 6px 18px rgba(120, 82, 45, 0.08);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -61,71 +55,13 @@ APP_HTML = r"""
     overflow-x: hidden;
   }
 
-  /* 全体レイアウト：左に付箋タブ、右にメイン画面 */
   .app-shell {
-    display: flex;
-    min-height: 100vh;
-    max-width: 560px;
+    max-width: 540px;
     margin: 0 auto;
-    padding-top: 14px;
-    position: relative;
+    padding: 12px 12px 64px 12px;
   }
 
-  /* ① 左側の付箋タブ */
-  .sticky-nav {
-    position: fixed;
-    left: max(0px, calc(50% - 280px));
-    top: 78px;
-    z-index: 40;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    align-items: flex-start;
-  }
-  .sticky-tab {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    border: none;
-    cursor: pointer;
-    padding: 10px 8px 10px 10px;
-    border-radius: 0 14px 14px 0;
-    width: 44px;
-    overflow: hidden;
-    white-space: nowrap;
-    color: var(--ink);
-    font-family: inherit;
-    font-weight: 800;
-    font-size: 12px;
-    box-shadow: 2px 3px 8px rgba(90, 60, 30, 0.12);
-    transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s, transform 0.15s;
-  }
-  .sticky-tab svg { flex-shrink: 0; width: 22px; height: 22px; }
-  .sticky-tab .tab-label {
-    opacity: 0;
-    transition: opacity 0.18s ease;
-  }
-  .sticky-tab.active {
-    width: 108px;
-    padding-right: 12px;
-    box-shadow: 4px 5px 14px rgba(90, 60, 30, 0.18);
-    transform: translateX(0);
-  }
-  .sticky-tab.active .tab-label { opacity: 1; }
-  .sticky-tab[data-tab="cal"]    { background: #FFE28A; }
-  .sticky-tab[data-tab="meal"]   { background: #FFB997; }
-  .sticky-tab[data-tab="sched"]  { background: #A8E6CF; }
-  .sticky-tab[data-tab="growth"] { background: #A9D6FF; }
-  .sticky-tab[data-tab="photo"]  { background: #FBC2D9; }
-
-  /* メイン領域（左の付箋分の余白を確保） */
-  .main-area {
-    flex: 1;
-    width: 100%;
-    padding: 0 12px 92px 54px;
-  }
-
-  /* ② コンパクトで見切れないヘッダー */
+  /* コンパクトヘッダー */
   .top-header {
     display: flex;
     align-items: center;
@@ -133,32 +69,99 @@ APP_HTML = r"""
     background: linear-gradient(135deg, #FFE484 0%, #FFB76B 100%);
     border-radius: 18px;
     padding: 10px 14px;
-    margin-bottom: 12px;
+    margin-bottom: 0;
     box-shadow: 0 4px 12px rgba(255, 160, 80, 0.22);
+    position: relative;
+    z-index: 15;
   }
-  .header-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
+  .header-left { display: flex; align-items: center; gap: 8px; }
   .header-title {
-    font-size: 18px;
-    font-weight: 800;
-    color: #4A2D16;
-    letter-spacing: 0.03em;
-    margin: 0;
+    font-size: 18px; font-weight: 800; color: #4A2D16;
+    letter-spacing: 0.03em; margin: 0;
   }
   .age-pill {
     background: rgba(255, 255, 255, 0.92);
-    color: #C85A17;
-    font-size: 11px;
-    font-weight: 800;
-    padding: 4px 10px;
-    border-radius: 999px;
-    white-space: nowrap;
+    color: #C85A17; font-size: 11px; font-weight: 800;
+    padding: 4px 10px; border-radius: 999px; white-space: nowrap;
   }
 
-  /* 共通カード・見出し・ボタン */
+  /* ① 上部・しかけ絵本風 付箋タブ＋「し」の字の虹ギミック */
+  .storybook-nav-wrap {
+    position: relative;
+    padding: 0 6px 26px 6px;
+    margin-top: -2px;
+    margin-bottom: 6px;
+    overflow: hidden;
+  }
+  .top-sticky-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    align-items: start;
+    position: relative;
+    z-index: 10;
+  }
+  .top-tab {
+    border: none;
+    cursor: pointer;
+    padding: 8px 4px 10px 4px;
+    border-radius: 0 0 15px 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--ink);
+    min-height: 52px;
+    box-shadow: 0 4px 8px rgba(90, 60, 30, 0.12);
+    transition: min-height 0.28s cubic-bezier(0.22, 1.25, 0.36, 1), padding-top 0.25s, box-shadow 0.2s;
+    position: relative;
+    touch-action: pan-x;
+  }
+  .top-tab::after {
+    content: "";
+    width: 18px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(62, 47, 38, 0.18);
+    margin-top: 2px;
+  }
+  .top-tab svg { width: 20px; height: 20px; }
+  .top-tab.active {
+    min-height: 68px;
+    padding-top: 14px;
+    box-shadow: 0 8px 16px rgba(90, 60, 30, 0.18);
+  }
+  .top-tab[data-tab="cal"]    { background: #FFE28A; }
+  .top-tab[data-tab="meal"]   { background: #FFB997; }
+  .top-tab[data-tab="sched"]  { background: #A8E6CF; }
+  .top-tab[data-tab="growth"] { background: #A9D6FF; }
+  .top-tab[data-tab="photo"]  { background: #FBC2D9; }
+
+  /* 引っ張ると「し」の字のように出てくる虹SVG */
+  .rainbow-gimmick {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 44px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .rainbow-path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-dasharray: 420;
+    stroke-dashoffset: 420;
+    transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rainbow-gimmick.bloom .rainbow-path {
+    stroke-dashoffset: 0;
+  }
+
+  /* 共通カード・部品 */
   .card {
     background: var(--card);
     border-radius: 18px;
@@ -168,408 +171,221 @@ APP_HTML = r"""
     border: 1px solid var(--line);
   }
   .section-title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 800;
-    color: var(--ink);
+    display: flex; align-items: center; gap: 6px;
+    font-size: 14px; font-weight: 800; color: var(--ink);
     margin: 0 0 10px 0;
   }
   .btn-primary {
-    width: 100%;
-    border: none;
+    width: 100%; border: none;
     background: linear-gradient(180deg, #FFA559 0%, #F27D32 100%);
-    color: #fff;
-    font-family: inherit;
-    font-weight: 800;
-    font-size: 14px;
-    padding: 12px 16px;
-    border-radius: 14px;
-    cursor: pointer;
-    box-shadow: 0 4px 10px rgba(242, 125, 50, 0.28);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
+    color: #fff; font-family: inherit; font-weight: 800; font-size: 14px;
+    padding: 11px 14px; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 10px rgba(242, 125, 50, 0.25);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   }
   .btn-primary:active { transform: translateY(1px); }
   .btn-soft {
-    border: 1.5px solid var(--line);
-    background: #FFF9F0;
-    color: var(--ink);
-    font-family: inherit;
-    font-weight: 700;
-    font-size: 12px;
-    padding: 8px 12px;
-    border-radius: 12px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
+    border: 1.5px solid var(--line); background: #FFF9F0; color: var(--ink);
+    font-family: inherit; font-weight: 700; font-size: 12px;
+    padding: 7px 11px; border-radius: 12px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   }
   .seg-group {
-    display: flex;
-    background: #F6EFE6;
-    border-radius: 12px;
-    padding: 3px;
-    gap: 3px;
-    margin-bottom: 10px;
+    display: flex; background: #F6EFE6; border-radius: 12px;
+    padding: 3px; gap: 3px; margin-bottom: 10px;
   }
   .seg-btn {
-    flex: 1;
-    border: none;
-    background: transparent;
-    color: var(--muted);
-    font-family: inherit;
-    font-weight: 800;
-    font-size: 12px;
-    padding: 7px 4px;
-    border-radius: 9px;
-    cursor: pointer;
-    transition: all 0.15s;
+    flex: 1; border: none; background: transparent; color: var(--muted);
+    font-family: inherit; font-weight: 800; font-size: 12px;
+    padding: 7px 4px; border-radius: 9px; cursor: pointer; transition: all 0.15s;
   }
   .seg-btn.active {
-    background: #fff;
-    color: var(--accent-dark);
+    background: #fff; color: var(--accent-dark);
     box-shadow: 0 2px 6px rgba(0,0,0,0.08);
   }
   .field-label {
-    display: block;
-    font-size: 11px;
-    font-weight: 800;
-    color: var(--muted);
-    margin-bottom: 4px;
+    display: block; font-size: 11px; font-weight: 800;
+    color: var(--muted); margin-bottom: 4px;
   }
-  .text-input, .select-only {
-    width: 100%;
-    height: 40px;
-    border: 1.5px solid #EADBC8;
-    border-radius: 11px;
-    padding: 0 10px;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--ink);
-    background: #FFFEFC;
-    outline: none;
+  .text-input, .select-only, .diary-textarea {
+    width: 100%; border: 1.5px solid #EADBC8; border-radius: 11px;
+    padding: 0 10px; font-family: inherit; font-size: 13px; font-weight: 700;
+    color: var(--ink); background: #FFFEFC; outline: none;
   }
-  .text-input:focus, .select-only:focus { border-color: var(--accent); }
+  .text-input, .select-only { height: 40px; }
+  .diary-textarea { padding: 10px; min-height: 76px; resize: vertical; line-height: 1.6; }
+  .text-input:focus, .select-only:focus, .diary-textarea:focus { border-color: var(--accent); }
   .select-only {
-    appearance: none;
-    -webkit-appearance: none;
+    appearance: none; -webkit-appearance: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238C7A6B' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 10px center;
-    padding-right: 28px;
+    background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px;
   }
 
   .page { display: none; }
-  .page.active { display: block; animation: fadeIn 0.18s ease; }
+  .page.active { display: block; animation: fadeIn 0.2s ease; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* ③ TimeTree風 月間カレンダー */
+  /* カレンダー（月・週・日） */
   .cal-nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
   }
-  .cal-month-label {
-    font-size: 16px;
-    font-weight: 800;
-  }
-  .cal-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 3px;
-  }
-  .cal-dow {
-    text-align: center;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 4px 0;
-    color: var(--muted);
-  }
+  .cal-month-label { font-size: 15px; font-weight: 800; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-dow { text-align: center; font-size: 10px; font-weight: 800; padding: 4px 0; color: var(--muted); }
   .cal-dow.sun { color: #E56B6F; }
   .cal-dow.sat { color: #5B9BD5; }
   .cal-cell {
-    min-height: 62px;
-    background: #FFFDF9;
-    border: 1px solid #F2E7D8;
-    border-radius: 10px;
-    padding: 3px;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    overflow: hidden;
+    min-height: 64px; background: #FFFDF9; border: 1px solid #F2E7D8;
+    border-radius: 10px; padding: 3px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 2px; overflow: hidden;
   }
   .cal-cell.other { opacity: 0.35; }
   .cal-cell.today { border: 1.5px solid var(--accent); background: #FFF5EA; }
-  .cal-cell.selected { border: 2px solid #E87A30; box-shadow: 0 0 0 2px rgba(255,150,79,0.2); }
-  .cal-day-num {
-    font-size: 11px;
-    font-weight: 800;
-    line-height: 1.1;
-    padding-left: 2px;
-  }
+  .cal-cell.selected { border: 2px solid #E87A30; box-shadow: 0 0 0 2px rgba(255,150,79,0.18); }
+  .cal-day-num { font-size: 11px; font-weight: 800; line-height: 1.1; padding-left: 2px; }
   .cal-day-num.sun { color: #E56B6F; }
   .cal-day-num.sat { color: #5B9BD5; }
   .tt-pill {
-    font-size: 9px;
-    font-weight: 800;
-    padding: 1px 4px;
-    border-radius: 4px;
-    color: #fff;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 4px;
+    color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .tt-pill.ev { background: #FF8C69; }
   .tt-pill.meal { background: #74C69D; }
-  .tt-pill.grow { background: #64B5F6; }
+  .tt-pill.pic { background: #F08CAE; }
 
-  /* 週表示 */
   .week-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px;
-    border-radius: 12px;
-    background: #FFFDF9;
-    border: 1px solid var(--line);
-    margin-bottom: 6px;
-    cursor: pointer;
+    display: flex; align-items: center; gap: 10px; padding: 10px;
+    border-radius: 12px; background: #FFFDF9; border: 1px solid var(--line);
+    margin-bottom: 6px; cursor: pointer;
   }
   .week-row.selected { border: 2px solid var(--accent); background: #FFF6EC; }
-  .week-date-box {
-    width: 44px;
-    text-align: center;
-    font-weight: 800;
-    font-size: 12px;
-    flex-shrink: 0;
-  }
+  .week-date-box { width: 46px; text-align: center; font-weight: 800; font-size: 12px; flex-shrink: 0; }
 
-  /* ④ ごはん・コピペ・履歴チップ */
-  .meal-row {
-    display: grid;
-    grid-template-columns: 1fr 86px;
-    gap: 8px;
-    align-items: end;
-    margin-bottom: 8px;
+  /* ② 日表示：絵本アルバム・日記風 */
+  .diary-sheet {
+    background: #FFFEFA;
+    border: 2px solid #F5E1C8;
+    border-radius: 20px;
+    padding: 14px;
+    background-image: radial-gradient(#F3E5D2 1px, transparent 1px);
+    background-size: 16px 16px;
   }
-  .chip-wrap {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 6px;
+  .diary-header-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #FFF4E2; border-radius: 14px; padding: 8px 10px; margin-bottom: 12px;
   }
+  .diary-date-big { font-size: 15px; font-weight: 800; color: #5A3820; }
+  .photo-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px;
+  }
+  .polaroid {
+    background: #fff; padding: 6px 6px 12px 6px; border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(90, 60, 30, 0.12); position: relative;
+  }
+  .polaroid img {
+    width: 100%; height: 120px; object-fit: cover; border-radius: 6px; display: block;
+  }
+  .polaroid-del {
+    position: absolute; top: 8px; right: 8px; border: none;
+    background: rgba(62,47,38,0.72); color: #fff; font-size: 10px; font-weight: 800;
+    border-radius: 999px; padding: 2px 7px; cursor: pointer;
+  }
+  .diary-block {
+    background: rgba(255,255,255,0.92); border: 1px solid #F0E1CE;
+    border-radius: 14px; padding: 10px 12px; margin-bottom: 10px;
+  }
+  .diary-block-title {
+    font-size: 12px; font-weight: 800; color: #C85A17;
+    margin-bottom: 6px; display: flex; align-items: center; gap: 5px;
+  }
+  .mini-tl-row {
+    display: flex; align-items: center; gap: 8px; font-size: 12px;
+    padding: 4px 0; border-bottom: 1px dashed #F1E5D6;
+  }
+  .mini-tl-row:last-child { border-bottom: none; }
+
+  /* ごはん・コピペ */
+  .meal-row { display: grid; grid-template-columns: 1fr 88px; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .food-chip {
-    border: 1px solid #ECD9C4;
-    background: #FFF8EE;
-    color: var(--ink);
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 5px 10px;
-    border-radius: 999px;
-    cursor: pointer;
+    border: 1px solid #ECD9C4; background: #FFF8EE; color: var(--ink);
+    font-family: inherit; font-size: 11px; font-weight: 700;
+    padding: 5px 10px; border-radius: 999px; cursor: pointer;
   }
-  .food-chip:active { background: #FFE2BD; }
   .copy-card {
-    background: #FFFDF2;
-    border: 1.5px dashed #FFB463;
-    border-radius: 14px;
-    padding: 12px;
-    margin: 10px 0;
+    background: #FFFDF2; border: 1.5px dashed #FFB463; border-radius: 14px;
+    padding: 12px; margin: 10px 0;
   }
-  .copy-preview-lines {
-    font-size: 12px;
-    line-height: 1.7;
-    margin-bottom: 8px;
-  }
+  .copy-preview-lines { font-size: 12px; line-height: 1.7; margin-bottom: 8px; }
   .copy-result-bar {
-    background: #FFFFFF;
-    border: 1px solid #F0DFC8;
-    border-radius: 10px;
-    padding: 8px 10px;
-    font-size: 13px;
-    font-weight: 800;
-    color: #C85A17;
-    margin-bottom: 8px;
-    word-break: break-all;
+    background: #FFFFFF; border: 1px solid #F0DFC8; border-radius: 10px;
+    padding: 8px 10px; font-size: 13px; font-weight: 800; color: #C85A17;
+    margin-bottom: 8px; word-break: break-all;
   }
 
-  /* ⑥ ぴよログ風 24時間スケジュール */
-  .piyo-summary {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 10px;
-  }
+  /* ぴよログ風タイムスケジュール */
+  .piyo-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .sum-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    background: #FFF9F0;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 4px 9px;
-    font-size: 11px;
-    font-weight: 800;
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #FFF9F0; border: 1px solid var(--line);
+    border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 800;
   }
   .piyo-board {
-    display: grid;
-    grid-template-columns: 56px 1fr;
-    gap: 8px;
-    background: #FFFFFF;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 10px 8px;
-    box-shadow: var(--shadow);
+    display: grid; grid-template-columns: 56px 1fr; gap: 8px;
+    background: #FFFFFF; border: 1px solid var(--line);
+    border-radius: 16px; padding: 10px 8px; box-shadow: var(--shadow);
   }
-  .hour-rail {
-    position: relative;
-    border-right: 1px solid #EFE4D6;
-    padding-right: 4px;
-  }
+  .hour-rail { position: relative; border-right: 1px solid #EFE4D6; padding-right: 4px; }
   .hour-slot {
-    height: 22px;
-    font-size: 10px;
-    font-weight: 700;
-    color: var(--muted);
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    position: relative;
+    height: 22px; font-size: 10px; font-weight: 700; color: var(--muted);
+    display: flex; align-items: center; gap: 3px; position: relative;
   }
   .sleep-bar {
-    position: absolute;
-    left: 0;
-    width: 16px;
-    background: rgba(164, 152, 245, 0.35);
-    border-radius: 4px;
-    pointer-events: none;
+    position: absolute; left: 0; width: 16px;
+    background: rgba(164, 152, 245, 0.35); border-radius: 4px; pointer-events: none;
   }
-  .rail-dots {
-    display: flex;
-    gap: 2px;
-    margin-left: auto;
-  }
-  .rail-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-  }
-  .timeline-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-height: 530px;
-    overflow-y: auto;
-    padding-right: 2px;
-  }
+  .rail-dots { display: flex; gap: 2px; margin-left: auto; }
+  .rail-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .timeline-list { display: flex; flex-direction: column; gap: 6px; max-height: 528px; overflow-y: auto; padding-right: 2px; }
   .tl-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    border-radius: 12px;
-    background: #FFFDF9;
-    border: 1px solid #F3E8D8;
-    cursor: pointer;
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    border-radius: 12px; background: #FFFDF9; border: 1px solid #F3E8D8; cursor: pointer;
   }
   .tl-item:active { background: #FFF2E0; }
-  .tl-time {
-    font-size: 13px;
-    font-weight: 800;
-    color: #5A4636;
-    width: 42px;
-    flex-shrink: 0;
-  }
+  .tl-time { font-size: 13px; font-weight: 800; color: #5A4636; width: 42px; flex-shrink: 0; }
   .tl-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   .tl-body { flex: 1; min-width: 0; }
   .tl-title { font-size: 13px; font-weight: 800; }
   .tl-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* ぴよログ風 クイック記録バー */
-  .quick-bar {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
-    margin-top: 10px;
-  }
+  .quick-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
   .quick-btn {
-    border: none;
-    background: #fff;
-    border-radius: 14px;
-    padding: 8px 4px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    cursor: pointer;
-    box-shadow: 0 3px 10px rgba(100, 70, 40, 0.08);
-    border: 1px solid var(--line);
-    font-family: inherit;
-    font-size: 10px;
-    font-weight: 800;
-    color: var(--ink);
+    border: 1px solid var(--line); background: #fff; border-radius: 14px;
+    padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; box-shadow: 0 3px 10px rgba(100, 70, 40, 0.08);
+    font-family: inherit; font-size: 10px; font-weight: 800; color: var(--ink);
   }
   .quick-btn:active { transform: scale(0.95); }
 
-  /* モーダル（時刻調整・イベント編集） */
+  /* モーダル */
   .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(50, 35, 25, 0.42);
-    z-index: 90;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
+    position: fixed; inset: 0; background: rgba(50, 35, 25, 0.44);
+    z-index: 90; display: none; align-items: center; justify-content: center; padding: 16px;
   }
   .modal-backdrop.open { display: flex; }
   .modal-box {
-    background: #fff;
-    width: 100%;
-    max-width: 360px;
-    border-radius: 20px;
-    padding: 18px;
-    box-shadow: 0 14px 36px rgba(0,0,0,0.2);
+    background: #fff; width: 100%; max-width: 360px; border-radius: 20px;
+    padding: 18px; box-shadow: 0 14px 36px rgba(0,0,0,0.22);
   }
-  .modal-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 14px;
-  }
+  .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
 
-  /* トースト通知 */
   .toast {
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%) translateY(20px);
-    background: #3E2F26;
-    color: #fff;
-    padding: 10px 18px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 800;
-    opacity: 0;
-    pointer-events: none;
-    transition: all 0.25s;
-    z-index: 100;
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #3E2F26; color: #fff; padding: 10px 18px; border-radius: 999px;
+    font-size: 12px; font-weight: 800; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 100;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -577,235 +393,245 @@ APP_HTML = r"""
 <body>
 <div class="app-shell">
 
-  <!-- ① 左側の付箋タブ -->
-  <nav class="sticky-nav" id="stickyNav">
-    <button class="sticky-tab active" data-tab="cal" onclick="switchTab('cal')">
-      <span class="ico" data-svg="cal"></span><span class="tab-label">カレンダー</span>
-    </button>
-    <button class="sticky-tab" data-tab="meal" onclick="switchTab('meal')">
-      <span class="ico" data-svg="meal"></span><span class="tab-label">ごはん</span>
-    </button>
-    <button class="sticky-tab" data-tab="sched" onclick="switchTab('sched')">
-      <span class="ico" data-svg="clock"></span><span class="tab-label">タイム</span>
-    </button>
-    <button class="sticky-tab" data-tab="growth" onclick="switchTab('growth')">
-      <span class="ico" data-svg="growth"></span><span class="tab-label">成長曲線</span>
-    </button>
-    <button class="sticky-tab" data-tab="photo" onclick="switchTab('photo')">
-      <span class="ico" data-svg="photo"></span><span class="tab-label">アルバム</span>
-    </button>
-  </nav>
+  <!-- コンパクトヘッダー -->
+  <header class="top-header">
+    <div class="header-left">
+      <span class="ico" data-svg="bear"></span>
+      <h1 class="header-title">ときちか日誌</h1>
+    </div>
+    <div class="age-pill" id="ageBadge"></div>
+  </header>
 
-  <main class="main-area">
-    <!-- ② スリムヘッダー -->
-    <header class="top-header">
-      <div class="header-left">
-        <span class="ico" data-svg="bear"></span>
-        <h1 class="header-title">ときちか日誌</h1>
+  <!-- ① 上部の付箋タブ（しかけ絵本：引っ張ると「し」の字の虹が出る） -->
+  <div class="storybook-nav-wrap" id="storybookNavWrap">
+    <nav class="top-sticky-nav" id="topStickyNav">
+      <button class="top-tab active" data-tab="cal" onclick="switchTab('cal')">
+        <span class="ico" data-svg="cal"></span><span>カレンダー</span>
+      </button>
+      <button class="top-tab" data-tab="meal" onclick="switchTab('meal')">
+        <span class="ico" data-svg="meal"></span><span>ごはん</span>
+      </button>
+      <button class="top-tab" data-tab="sched" onclick="switchTab('sched')">
+        <span class="ico" data-svg="clock"></span><span>タイム</span>
+      </button>
+      <button class="top-tab" data-tab="growth" onclick="switchTab('growth')">
+        <span class="ico" data-svg="growth"></span><span>成長</span>
+      </button>
+      <button class="top-tab" data-tab="photo" onclick="switchTab('photo')">
+        <span class="ico" data-svg="photo"></span><span>アルバム</span>
+      </button>
+    </nav>
+
+    <!-- 「し」の字カーブのパステル虹ギミック -->
+    <svg class="rainbow-gimmick bloom" id="rainbowGimmick" viewBox="0 0 360 44" preserveAspectRatio="none">
+      <path class="rainbow-path" d="M 18 2 C 18 28, 30 34, 86 34 C 170 34, 250 32, 342 18" stroke="#FF9EB5" stroke-width="5"/>
+      <path class="rainbow-path" d="M 22 2 C 22 25, 34 30, 88 30 C 172 30, 252 28, 342 14" stroke="#FFD966" stroke-width="4.5" style="transition-delay:0.05s"/>
+      <path class="rainbow-path" d="M 26 2 C 26 22, 38 26, 90 26 C 174 26, 254 24, 342 10" stroke="#7ED6A5" stroke-width="4.5" style="transition-delay:0.1s"/>
+      <path class="rainbow-path" d="M 30 2 C 30 19, 42 22, 92 22 C 176 22, 256 20, 342 6" stroke="#7CC6FE" stroke-width="4" style="transition-delay:0.15s"/>
+    </svg>
+  </div>
+
+  <!-- ③ カレンダー画面（月・週・日表示） -->
+  <section id="page-cal" class="page active">
+    <div class="card">
+      <div class="seg-group">
+        <button class="seg-btn active" id="btnViewMonth" onclick="setCalMode('month')">月表示</button>
+        <button class="seg-btn" id="btnViewWeek" onclick="setCalMode('week')">週表示</button>
+        <button class="seg-btn" id="btnViewDay" onclick="setCalMode('day')">日表示（日記）</button>
       </div>
-      <div class="age-pill" id="ageBadge"></div>
-    </header>
-
-    <!-- ③ カレンダー画面（TimeTree風） -->
-    <section id="page-cal" class="page active">
-      <div class="card">
-        <div class="seg-group">
-          <button class="seg-btn active" id="btnViewMonth" onclick="setCalMode('month')">月表示</button>
-          <button class="seg-btn" id="btnViewWeek" onclick="setCalMode('week')">週表示</button>
-        </div>
-        <div class="cal-nav">
-          <button class="btn-soft" onclick="shiftCal(-1)">前へ</button>
-          <div class="cal-month-label" id="calTitle"></div>
-          <button class="btn-soft" onclick="shiftCal(1)">次へ</button>
-        </div>
-        <div id="calContainer"></div>
+      <div class="cal-nav" id="calNavBar">
+        <button class="btn-soft" onclick="shiftCal(-1)">前へ</button>
+        <div class="cal-month-label" id="calTitle"></div>
+        <button class="btn-soft" onclick="shiftCal(1)">次へ</button>
       </div>
+      <div id="calContainer"></div>
+    </div>
 
-      <div class="card">
-        <div class="section-title">
-          <span class="ico" data-svg="star"></span>
-          <span id="selectedDayLabel"></span> のイベント・記録
-        </div>
-        <div id="selectedDayList" style="margin-bottom:10px;"></div>
-        <label class="field-label">記念日・イベントを追加（例：初めて歩いた！）</label>
-        <div style="display:flex; gap:6px;">
-          <input id="eventInput" class="text-input" placeholder="できごとを入力" />
-          <button class="btn-primary" style="width:auto; padding:0 16px;" onclick="addEvent()">追加</button>
-        </div>
+    <!-- 月・週表示のときだけ下に出す簡易イベント入力 -->
+    <div class="card" id="calQuickEventCard">
+      <div class="section-title">
+        <span class="ico" data-svg="star"></span>
+        <span id="selectedDayLabel"></span> にイベントを追加
       </div>
-    </section>
+      <div style="display:flex; gap:6px;">
+        <input id="eventInput" class="text-input" placeholder="例：初めて歩いた！" />
+        <button class="btn-primary" style="width:auto; padding:0 16px;" onclick="addEvent()">追加</button>
+      </div>
+    </div>
+  </section>
 
-    <!-- ④ ごはん・ミルク画面 -->
-    <section id="page-meal" class="page">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <div class="section-title" style="margin:0;"><span class="ico" data-svg="meal"></span>ごはん記録</div>
-          <input type="date" id="mealDate" class="text-input" style="width:142px; height:34px; font-size:12px;" onchange="renderMealHistory()" />
-        </div>
-        <div class="seg-group">
-          <button class="seg-btn active" data-mtype="朝ごはん" onclick="setMealType('朝ごはん')">朝</button>
-          <button class="seg-btn" data-mtype="昼ごはん" onclick="setMealType('昼ごはん')">昼</button>
-          <button class="seg-btn" data-mtype="夜ごはん" onclick="setMealType('夜ごはん')">夜</button>
-          <button class="seg-btn" data-mtype="おやつ" onclick="setMealType('おやつ')">おやつ</button>
-        </div>
-
-        <!-- 主食 -->
-        <div class="meal-row">
-          <div>
-            <label class="field-label">主食</label>
-            <input id="inMain" class="text-input" value="ごはん" oninput="updateCopyPreview()" placeholder="例：軟飯、うどん" />
-          </div>
-          <div>
-            <label class="field-label">量（選択のみ）</label>
-            <select id="selMainG" class="select-only" onchange="updateCopyPreview()"></select>
-          </div>
-        </div>
-        <!-- おかず -->
-        <div class="meal-row">
-          <div>
-            <label class="field-label">おかず</label>
-            <input id="inSide" class="text-input" value="シチュー" oninput="updateCopyPreview()" placeholder="例：鮭、豆腐" />
-          </div>
-          <div>
-            <label class="field-label">量（選択のみ）</label>
-            <select id="selSideG" class="select-only" onchange="updateCopyPreview()"></select>
-          </div>
-        </div>
-        <!-- デザート -->
-        <div class="meal-row">
-          <div>
-            <label class="field-label">デザート</label>
-            <input id="inDessert" class="text-input" value="バナナ" oninput="updateCopyPreview()" placeholder="例：いちご、ヨーグルト" />
-          </div>
-          <div>
-            <label class="field-label">量（選択のみ）</label>
-            <select id="selDessertG" class="select-only" onchange="updateCopyPreview()"></select>
-          </div>
-        </div>
-
-        <!-- 直近順の履歴チップ -->
-        <div style="margin-top:8px;">
-          <span class="field-label">直近で食べたもの（タップで自動振り分け入力）</span>
-          <div class="chip-wrap" id="recentChips"></div>
-        </div>
-
-        <!-- コピペエリア -->
-        <div class="copy-card">
-          <div class="section-title" style="margin-bottom:6px;"><span class="ico" data-svg="copy"></span>連絡帳コピペ</div>
-          <div class="copy-preview-lines" id="copyPreviewLines"></div>
-          <div class="copy-result-bar" id="copyResultText"></div>
-          <button class="btn-primary" onclick="copyMealText()">ワンタップでコピー</button>
-        </div>
-
-        <button class="btn-primary" style="background:linear-gradient(180deg,#6FCF97 0%,#49B675 100%); box-shadow:0 4px 10px rgba(73,182,117,0.28);" onclick="saveMeal()">
-          このごはんを記録する
-        </button>
+  <!-- ごはん・ミルク画面 -->
+  <section id="page-meal" class="page">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div class="section-title" style="margin:0;"><span class="ico" data-svg="meal"></span>ごはん記録</div>
+        <input type="date" id="mealDate" class="text-input" style="width:142px; height:34px; font-size:12px;" onchange="renderMealHistory()" />
+      </div>
+      <div class="seg-group">
+        <button class="seg-btn active" data-mtype="朝ごはん" onclick="setMealType('朝ごはん')">朝</button>
+        <button class="seg-btn" data-mtype="昼ごはん" onclick="setMealType('昼ごはん')">昼</button>
+        <button class="seg-btn" data-mtype="夜ごはん" onclick="setMealType('夜ごはん')">夜</button>
+        <button class="seg-btn" data-mtype="おやつ" onclick="setMealType('おやつ')">おやつ</button>
       </div>
 
-      <!-- ミルク別枠（10ml刻み・選択のみ） -->
-      <div class="card">
-        <div class="section-title"><span class="ico" data-svg="milk"></span>ミルク（10ml刻み・選択のみ）</div>
-        <div style="display:grid; grid-template-columns: 1fr 110px; gap:8px; align-items:end;">
-          <div>
-            <label class="field-label">ミルク量</label>
-            <select id="selMilkMl" class="select-only"></select>
-          </div>
-          <button class="btn-primary" onclick="saveMilk()">記録</button>
+      <div class="meal-row">
+        <div>
+          <label class="field-label">主食</label>
+          <input id="inMain" class="text-input" value="ごはん" oninput="updateCopyPreview()" placeholder="例：軟飯、うどん" />
+        </div>
+        <div>
+          <label class="field-label">量（選択のみ）</label>
+          <select id="selMainG" class="select-only" onchange="updateCopyPreview()"></select>
         </div>
       </div>
-    </section>
+      <div class="meal-row">
+        <div>
+          <label class="field-label">おかず</label>
+          <input id="inSide" class="text-input" value="シチュー" oninput="updateCopyPreview()" placeholder="例：鮭、豆腐" />
+        </div>
+        <div>
+          <label class="field-label">量（選択のみ）</label>
+          <select id="selSideG" class="select-only" onchange="updateCopyPreview()"></select>
+        </div>
+      </div>
+      <div class="meal-row">
+        <div>
+          <label class="field-label">デザート</label>
+          <input id="inDessert" class="text-input" value="バナナ" oninput="updateCopyPreview()" placeholder="例：いちご、ヨーグルト" />
+        </div>
+        <div>
+          <label class="field-label">量（選択のみ）</label>
+          <select id="selDessertG" class="select-only" onchange="updateCopyPreview()"></select>
+        </div>
+      </div>
 
-    <!-- ⑥ ぴよログ風 タイムスケジュール画面 -->
-    <section id="page-sched" class="page">
-      <div class="card" style="padding:12px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <div class="section-title" style="margin:0;"><span class="ico" data-svg="clock"></span>1日のタイムライン</div>
-          <input type="date" id="schedDate" class="text-input" style="width:142px; height:34px; font-size:12px;" onchange="renderSchedule()" />
-        </div>
-        <div class="piyo-summary" id="piyoSummary"></div>
-        <div class="piyo-board">
-          <div class="hour-rail" id="hourRail"></div>
-          <div class="timeline-list" id="timelineList"></div>
-        </div>
-        <div class="quick-bar">
-          <button class="quick-btn" onclick="quickAdd('pee')"><span class="ico" data-svg="pee"></span>おしっこ</button>
-          <button class="quick-btn" onclick="quickAdd('poop')"><span class="ico" data-svg="poop"></span>うんち</button>
-          <button class="quick-btn" onclick="quickAdd('lotion')"><span class="ico" data-svg="lotion"></span>保湿</button>
-          <button class="quick-btn" onclick="quickAdd('milk')"><span class="ico" data-svg="milk"></span>ミルク</button>
-          <button class="quick-btn" onclick="openAddCustomSched()"><span class="ico" data-svg="plus"></span>追加</button>
-        </div>
+      <div style="margin-top:8px;">
+        <span class="field-label">直近で食べたもの（タップで自動振り分け入力）</span>
+        <div class="chip-wrap" id="recentChips"></div>
       </div>
-    </section>
 
-    <!-- 成長曲線画面 -->
-    <section id="page-growth" class="page">
-      <div class="card">
-        <div class="section-title"><span class="ico" data-svg="growth"></span>身長・体重を記録</div>
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
-          <div>
-            <label class="field-label">測定日</label>
-            <input type="date" id="growDate" class="text-input" />
-          </div>
-          <div>
-            <label class="field-label">身長 (cm)</label>
-            <input type="number" step="0.1" id="growH" class="text-input" value="76.5" />
-          </div>
-        </div>
-        <div style="display:grid; grid-template-columns: 1fr 110px; gap:8px; align-items:end;">
-          <div>
-            <label class="field-label">体重 (kg)</label>
-            <input type="number" step="0.05" id="growW" class="text-input" value="10.20" />
-          </div>
-          <button class="btn-primary" onclick="saveGrowth()">保存</button>
-        </div>
+      <div class="copy-card">
+        <div class="section-title" style="margin-bottom:6px;"><span class="ico" data-svg="copy"></span>連絡帳コピペ</div>
+        <div class="copy-preview-lines" id="copyPreviewLines"></div>
+        <div class="copy-result-bar" id="copyResultText"></div>
+        <button class="btn-primary" onclick="copyMealText()">ワンタップでコピー</button>
       </div>
-      <div class="card">
-        <div class="section-title"><span class="ico" data-svg="growth"></span>男の子 成長曲線（0〜2歳）</div>
-        <div id="growthSvgWrap"></div>
-      </div>
-    </section>
 
-    <!-- アルバム画面 -->
-    <section id="page-photo" class="page">
-      <div class="card">
-        <div class="section-title"><span class="ico" data-svg="photo"></span>Googleフォト（ときちかアルバム）</div>
-        <p style="font-size:12px; color:var(--muted); margin:0 0 12px 0; line-height:1.6;">
-          Googleフォトのアルバムをワンタップで開きます。カレンダーの日付と合わせて思い出を振り返れます。
-        </p>
-        <a href="https://photos.google.com/" target="_blank" rel="noopener" style="text-decoration:none;">
-          <button class="btn-primary">Googleフォトを開く</button>
-        </a>
+      <button class="btn-primary" style="background:linear-gradient(180deg,#6FCF97 0%,#49B675 100%); box-shadow:0 4px 10px rgba(73,182,117,0.28);" onclick="saveMeal()">
+        このごはんを記録する
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span class="ico" data-svg="milk"></span>ミルク（10ml刻み・選択のみ）</div>
+      <div style="display:grid; grid-template-columns: 1fr 110px; gap:8px; align-items:end;">
+        <div>
+          <label class="field-label">ミルク量</label>
+          <select id="selMilkMl" class="select-only"></select>
+        </div>
+        <button class="btn-primary" onclick="saveMilk()">記録</button>
       </div>
-    </section>
-  </main>
+    </div>
+  </section>
+
+  <!-- ④ ぴよログ風 タイムスケジュール画面 -->
+  <section id="page-sched" class="page">
+    <div class="card" style="padding:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div class="section-title" style="margin:0;"><span class="ico" data-svg="clock"></span>1日のタイムライン</div>
+        <input type="date" id="schedDate" class="text-input" style="width:142px; height:34px; font-size:12px;" onchange="renderSchedule()" />
+      </div>
+      <div class="piyo-summary" id="piyoSummary"></div>
+      <div class="piyo-board">
+        <div class="hour-rail" id="hourRail"></div>
+        <div class="timeline-list" id="timelineList"></div>
+      </div>
+      <!-- 下部ボタン：押したらまず時間設定画面を開く -->
+      <div class="quick-bar">
+        <button class="quick-btn" onclick="openQuickTimeModal('pee')"><span class="ico" data-svg="pee"></span>おしっこ</button>
+        <button class="quick-btn" onclick="openQuickTimeModal('poop')"><span class="ico" data-svg="poop"></span>うんち</button>
+        <button class="quick-btn" onclick="openQuickTimeModal('lotion')"><span class="ico" data-svg="lotion"></span>保湿</button>
+        <button class="quick-btn" onclick="openQuickTimeModal('milk')"><span class="ico" data-svg="milk"></span>ミルク</button>
+        <button class="quick-btn" onclick="openQuickTimeModal('custom')"><span class="ico" data-svg="plus"></span>追加</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 成長曲線画面 -->
+  <section id="page-growth" class="page">
+    <div class="card">
+      <div class="section-title"><span class="ico" data-svg="growth"></span>身長・体重を記録</div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
+        <div>
+          <label class="field-label">測定日</label>
+          <input type="date" id="growDate" class="text-input" />
+        </div>
+        <div>
+          <label class="field-label">身長 (cm)</label>
+          <input type="number" step="0.1" id="growH" class="text-input" value="76.5" />
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 110px; gap:8px; align-items:end;">
+        <div>
+          <label class="field-label">体重 (kg)</label>
+          <input type="number" step="0.05" id="growW" class="text-input" value="10.20" />
+        </div>
+        <button class="btn-primary" onclick="saveGrowth()">保存</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title"><span class="ico" data-svg="growth"></span>男の子 成長曲線（0〜2歳）</div>
+      <div id="growthSvgWrap"></div>
+    </div>
+  </section>
+
+  <!-- アルバム画面 -->
+  <section id="page-photo" class="page">
+    <div class="card">
+      <div class="section-title"><span class="ico" data-svg="photo"></span>Googleフォト（ときちかアルバム）</div>
+      <p style="font-size:12px; color:var(--muted); margin:0 0 12px 0; line-height:1.6;">
+        Googleフォトのアルバムを開けます。また、カレンダーの「日表示（日記）」からその日のベストショットを日記帳に貼ることもできます。
+      </p>
+      <a href="https://photos.google.com/" target="_blank" rel="noopener" style="text-decoration:none;">
+        <button class="btn-primary">Googleフォトを開く</button>
+      </a>
+    </div>
+  </section>
 </div>
 
-<!-- 時刻編集モーダル -->
+<!-- ④ 時間設定・編集モーダル -->
 <div class="modal-backdrop" id="schedModal">
   <div class="modal-box">
-    <div class="section-title" id="modalTitle">時刻を変更</div>
+    <div class="section-title" id="modalTitle">時間を設定して追加</div>
     <label class="field-label">時刻（5分刻み・選択のみ）</label>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
       <select id="modalHour" class="select-only"></select>
       <select id="modalMin" class="select-only"></select>
     </div>
+    <div id="modalMilkWrap" style="display:none; margin-bottom:10px;">
+      <label class="field-label">ミルク量（10ml刻み・選択のみ）</label>
+      <select id="modalMilkMl" class="select-only"></select>
+    </div>
     <label class="field-label">項目名</label>
     <input id="modalLabel" class="text-input" style="margin-bottom:8px;" />
     <label class="field-label">メモ（任意）</label>
-    <input id="modalNote" class="text-input" placeholder="例：ご機嫌だった" />
+    <input id="modalNote" class="text-input" placeholder="例：ご機嫌だった、量多め" />
     <div class="modal-actions">
       <button class="btn-soft" style="flex:1; color:#D64545;" id="modalDelBtn" onclick="deleteSchedItem()">削除</button>
-      <button class="btn-soft" style="flex:1;" onclick="closeModal()">閉じる</button>
-      <button class="btn-primary" style="flex:1.4;" onclick="confirmSchedModal()">保存</button>
+      <button class="btn-soft" style="flex:1;" onclick="closeModal()">キャンセル</button>
+      <button class="btn-primary" style="flex:1.4;" id="modalSaveBtn" onclick="confirmSchedModal()">貼り付ける</button>
     </div>
   </div>
 </div>
+
+<!-- 日記写真アップロード用の非表示input -->
+<input type="file" id="diaryPhotoInput" accept="image/*" style="display:none;" onchange="handleDiaryPhotoUpload(event)" />
 
 <div class="toast" id="toast"></div>
 
 <script>
 // ==========================================
-// ⑦ オリジナルフラットSVGアイコン集（絵文字不使用）
+// オリジナルフラットSVGアイコン集
 // ==========================================
 const SVGS = {
   bear: `<svg viewBox="0 0 32 32" width="24" height="24"><circle cx="9" cy="9" r="4.5" fill="#C68642"/><circle cx="23" cy="9" r="4.5" fill="#C68642"/><circle cx="16" cy="17" r="10" fill="#D99B5E"/><ellipse cx="16" cy="20" rx="4.5" ry="3.5" fill="#FCE5CD"/><circle cx="12.5" cy="15" r="1.4" fill="#3E2F26"/><circle cx="19.5" cy="15" r="1.4" fill="#3E2F26"/><circle cx="16" cy="18.5" r="1.5" fill="#5A3A22"/></svg>`,
@@ -824,7 +650,8 @@ const SVGS = {
   sleep: `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M17.5 14.5A6.5 6.5 0 019.5 6.5a6.5 6.5 0 108 8z" fill="#9D8DF1"/></svg>`,
   bath: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4 12h16v2.5a4.5 4.5 0 01-4.5 4.5h-7A4.5 4.5 0 014 14.5V12z" fill="#90E0EF" stroke="#0077B6" stroke-width="1.8"/><circle cx="9" cy="8.5" r="1.5" fill="#90E0EF"/><circle cx="13" cy="7" r="2" fill="#90E0EF"/></svg>`,
   school: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><rect x="5" y="7" width="14" height="13" rx="3" fill="#FFADAD" stroke="#D64545" stroke-width="1.8"/><path d="M9 7V5.5a3 3 0 016 0V7" stroke="#D64545" stroke-width="1.8"/></svg>`,
-  plus: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none"><circle cx="12" cy="12" r="9" fill="#FFF3E0" stroke="#F27D32" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="#F27D32" stroke-width="2.2" stroke-linecap="round"/></svg>`
+  plus: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none"><circle cx="12" cy="12" r="9" fill="#FFF3E0" stroke="#F27D32" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="#F27D32" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  book: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v17H6.5A2.5 2.5 0 014 17.5v-12z" fill="#FFF" stroke="#C85A17" stroke-width="2"/><path d="M8 7h8M8 11h6" stroke="#C85A17" stroke-width="1.8" stroke-linecap="round"/></svg>`
 };
 
 function hydrateIcons() {
@@ -835,10 +662,10 @@ function hydrateIcons() {
 }
 
 // ==========================================
-// 状態管理（localStorage自動保存）
+// 状態管理（localStorage）
 // ==========================================
-const BIRTH = new Date(2025, 9, 3); // 2025-10-03
-const STORAGE_KEY = 'tokichika_nisshi_v1';
+const BIRTH = new Date(2025, 9, 3);
+const STORAGE_KEY = 'tokichika_nisshi_v2';
 
 const DEFAULT_KEYWORDS = {
   main: ['ごはん','ご飯','おかゆ','軟飯','うどん','そうめん','パン','食パン','パスタ','おやき','おにぎり','米粉パン'],
@@ -848,15 +675,22 @@ const DEFAULT_KEYWORDS = {
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('tokichika_nisshi_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (!parsed.diaryNotes) parsed.diaryNotes = {};
+      if (!parsed.diaryPhotos) parsed.diaryPhotos = {};
+      return parsed;
+    }
   } catch (e) {}
   return {
-    events: {},       // { 'YYYY-MM-DD': [{title}] }
-    meals: [],        // [{date, type, main, mainG, side, sideG, dessert, dessertG}]
-    milks: [],        // [{date, time, ml}]
+    events: {},
+    meals: [],
+    milks: [],
     recentFoods: ['ごはん','シチュー','バナナ','軟飯','鮭','ヨーグルト','うどん','みかん'],
-    schedules: {},    // { 'YYYY-MM-DD': [{id, time, kind, label, note}] }
+    schedules: {},
+    diaryNotes: {},
+    diaryPhotos: {},
     growth: [
       { date: '2025-10-03', h: 50.0, w: 3.15 },
       { date: '2026-04-03', h: 68.0, w: 7.80 },
@@ -866,13 +700,16 @@ function loadState() {
   };
 }
 let state = loadState();
-function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    showToast('保存容量がいっぱいです。古い写真を少し消してください');
+  }
+}
 
 function fmtDate(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 const todayObj = new Date();
 let calCursor = new Date(todayObj.getFullYear(), todayObj.getMonth(), 1);
@@ -880,15 +717,15 @@ let selectedDateStr = fmtDate(todayObj);
 let calMode = 'month';
 let currentMealType = '朝ごはん';
 let editingSchedId = null;
+let pendingQuickKind = 'custom';
 
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2000);
+  setTimeout(() => t.classList.remove('show'), 2100);
 }
 
-// 月齢＋生後日数バッジ
 function updateAgeBadge() {
   const now = new Date();
   let months = (now.getFullYear() - BIRTH.getFullYear()) * 12 + (now.getMonth() - BIRTH.getMonth());
@@ -899,53 +736,89 @@ function updateAgeBadge() {
   document.getElementById('ageBadge').textContent = `${yrs}歳${rem}ヶ月・${days}日目`;
 }
 
-// タブ切り替え（付箋アニメーション）
+// ① しかけ絵本・虹の「し」の字アニメーション＋タブ切替
+function triggerRainbowGimmick() {
+  const rb = document.getElementById('rainbowGimmick');
+  rb.classList.remove('bloom');
+  void rb.offsetWidth; // リフローさせて毎回スッと描かれるようにする
+  rb.classList.add('bloom');
+}
+
 function switchTab(tab) {
-  document.querySelectorAll('.sticky-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.top-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${tab}`));
+  triggerRainbowGimmick();
   if (tab === 'cal') renderCalendar();
   if (tab === 'meal') { renderMealHistory(); updateCopyPreview(); }
   if (tab === 'sched') renderSchedule();
   if (tab === 'growth') renderGrowthChart();
 }
 
+// 付箋を下に引っ張るタッチ操作にも対応
+function bindPullTabGesture() {
+  document.querySelectorAll('.top-tab').forEach(tabBtn => {
+    let startY = 0;
+    tabBtn.addEventListener('touchstart', e => {
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    tabBtn.addEventListener('touchend', e => {
+      const dy = e.changedTouches[0].clientY - startY;
+      if (dy > 14) {
+        switchTab(tabBtn.dataset.tab);
+      }
+    }, { passive: true });
+  });
+}
+
 // ==========================================
-// ③ カレンダー（TimeTree風 月/週表示）
+// ②③ カレンダー（月・週・日表示）
 // ==========================================
 function setCalMode(m) {
   calMode = m;
   document.getElementById('btnViewMonth').classList.toggle('active', m === 'month');
   document.getElementById('btnViewWeek').classList.toggle('active', m === 'week');
+  document.getElementById('btnViewDay').classList.toggle('active', m === 'day');
+  document.getElementById('calQuickEventCard').style.display = (m === 'day') ? 'none' : 'block';
   renderCalendar();
 }
+
 function shiftCal(delta) {
   if (calMode === 'month') {
     calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + delta, 1);
-  } else {
+  } else if (calMode === 'week') {
     const d = new Date(selectedDateStr + 'T00:00:00');
     d.setDate(d.getDate() + delta * 7);
+    selectedDateStr = fmtDate(d);
+    calCursor = new Date(d.getFullYear(), d.getMonth(), 1);
+  } else {
+    const d = new Date(selectedDateStr + 'T00:00:00');
+    d.setDate(d.getDate() + delta);
     selectedDateStr = fmtDate(d);
     calCursor = new Date(d.getFullYear(), d.getMonth(), 1);
   }
   renderCalendar();
 }
-function selectCalDate(ds) {
+
+// ③ 月・週カレンダーの日付を押したら「日表示」へ切り替える
+function openDayFromCalendar(ds) {
   selectedDateStr = ds;
-  renderCalendar();
+  const d = new Date(ds + 'T00:00:00');
+  calCursor = new Date(d.getFullYear(), d.getMonth(), 1);
+  setCalMode('day');
 }
 
 function renderCalendar() {
   const wrap = document.getElementById('calContainer');
   const title = document.getElementById('calTitle');
   const todayStr = fmtDate(new Date());
+  const dows = ['日','月','火','水','木','金','土'];
+  document.getElementById('selectedDayLabel').textContent = selectedDateStr;
 
   if (calMode === 'month') {
     const y = calCursor.getFullYear(), m = calCursor.getMonth();
     title.textContent = `${y}年 ${m + 1}月`;
     const first = new Date(y, m, 1);
-    const startDow = first.getDay();
-    const startDate = new Date(y, m, 1 - startDow);
-    const dows = ['日','月','火','水','木','金','土'];
+    const startDate = new Date(y, m, 1 - first.getDay());
     let html = '<div class="cal-grid">';
     dows.forEach((d, idx) => {
       html += `<div class="cal-dow ${idx===0?'sun':idx===6?'sat':''}">${d}</div>`;
@@ -958,24 +831,25 @@ function renderCalendar() {
       const dow = cur.getDay();
       const evs = state.events[ds] || [];
       const dayMeals = state.meals.filter(x => x.date === ds);
+      const dayPics = state.diaryPhotos[ds] || [];
       let pills = '';
-      evs.slice(0, 2).forEach(e => { pills += `<div class="tt-pill ev">${e.title}</div>`; });
-      if (dayMeals.length) pills += `<div class="tt-pill meal">ごはん ${dayMeals.length}</div>`;
-      html += `<div class="cal-cell ${isOther?'other':''} ${ds===todayStr?'today':''} ${ds===selectedDateStr?'selected':''}" onclick="selectCalDate('${ds}')">
+      evs.slice(0, 1).forEach(e => { pills += `<div class="tt-pill ev">${e.title}</div>`; });
+      if (dayMeals.length) pills += `<div class="tt-pill meal">ごはん${dayMeals.length}</div>`;
+      if (dayPics.length) pills += `<div class="tt-pill pic">写真${dayPics.length}</div>`;
+      html += `<div class="cal-cell ${isOther?'other':''} ${ds===todayStr?'today':''} ${ds===selectedDateStr?'selected':''}" onclick="openDayFromCalendar('${ds}')">
         <div class="cal-day-num ${dow===0?'sun':dow===6?'sat':''}">${cur.getDate()}</div>
         ${pills}
       </div>`;
     }
     html += '</div>';
     wrap.innerHTML = html;
-  } else {
+  } else if (calMode === 'week') {
     const base = new Date(selectedDateStr + 'T00:00:00');
     const start = new Date(base);
     start.setDate(base.getDate() - base.getDay());
     const end = new Date(start);
     end.setDate(start.getDate() + 6);
     title.textContent = `${start.getMonth()+1}/${start.getDate()} 〜 ${end.getMonth()+1}/${end.getDate()}`;
-    const dows = ['日','月','火','水','木','金','土'];
     let html = '';
     for (let i = 0; i < 7; i++) {
       const cur = new Date(start);
@@ -983,40 +857,106 @@ function renderCalendar() {
       const ds = fmtDate(cur);
       const evs = state.events[ds] || [];
       const mealCnt = state.meals.filter(x => x.date === ds).length;
+      const picCnt = (state.diaryPhotos[ds] || []).length;
       const evTxt = evs.length ? evs.map(e => e.title).join(' / ') : 'イベントなし';
-      html += `<div class="week-row ${ds===selectedDateStr?'selected':''}" onclick="selectCalDate('${ds}')">
+      html += `<div class="week-row ${ds===selectedDateStr?'selected':''}" onclick="openDayFromCalendar('${ds}')">
         <div class="week-date-box">${cur.getMonth()+1}/${cur.getDate()}<br>(${dows[cur.getDay()]})</div>
         <div style="flex:1; min-width:0;">
           <div style="font-weight:800; font-size:13px;">${evTxt}</div>
-          <div style="font-size:11px; color:var(--muted);">ごはん ${mealCnt}回</div>
+          <div style="font-size:11px; color:var(--muted);">ごはん ${mealCnt}回 ｜ 写真 ${picCnt}枚</div>
         </div>
       </div>`;
     }
     wrap.innerHTML = html;
-  }
-  renderSelectedDayDetail();
-}
+  } else {
+    // ② 日表示（日記・アルバムビュー）
+    const dObj = new Date(selectedDateStr + 'T00:00:00');
+    title.textContent = `${dObj.getFullYear()}年${dObj.getMonth()+1}月${dObj.getDate()}日(${dows[dObj.getDay()]})`;
+    ensureDaySchedule(selectedDateStr);
+    const evs = state.events[selectedDateStr] || [];
+    const meals = state.meals.filter(x => x.date === selectedDateStr);
+    const scheds = [...(state.schedules[selectedDateStr] || [])].sort((a,b) => a.time.localeCompare(b.time));
+    const pics = state.diaryPhotos[selectedDateStr] || [];
+    const noteVal = state.diaryNotes[selectedDateStr] || '';
 
-function renderSelectedDayDetail() {
-  document.getElementById('selectedDayLabel').textContent = selectedDateStr;
-  const list = document.getElementById('selectedDayList');
-  const evs = state.events[selectedDateStr] || [];
-  const meals = state.meals.filter(x => x.date === selectedDateStr);
-  let html = '';
-  evs.forEach((e, idx) => {
-    html += `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:#FFF5EE; border-radius:10px; margin-bottom:5px; font-weight:800; font-size:12px;">
-      <span>${e.title}</span>
-      <button class="btn-soft" style="padding:3px 8px; font-size:10px;" onclick="deleteEvent('${selectedDateStr}', ${idx})">削除</button>
-    </div>`;
-  });
-  meals.forEach(m => {
-    const items = [m.main, m.side, m.dessert].filter(Boolean).join('・');
-    html += `<div style="padding:6px 10px; background:#F3FBF6; border-radius:10px; margin-bottom:5px; font-size:12px;">
-      <b>${m.type}</b>：${items}
-    </div>`;
-  });
-  if (!html) html = '<div style="font-size:12px; color:var(--muted);">まだ記録がありません</div>';
-  list.innerHTML = html;
+    const photosHtml = pics.length
+      ? `<div class="photo-grid">${pics.map((src, i) => `
+          <div class="polaroid">
+            <img src="${src}" alt="ときちかの写真" />
+            <button class="polaroid-del" onclick="deleteDiaryPhoto('${selectedDateStr}', ${i})">×</button>
+          </div>`).join('')}</div>`
+      : `<div style="font-size:12px; color:var(--muted); margin-bottom:8px;">まだ写真がありません。今日のベストショットを貼れます！</div>`;
+
+    const evHtml = evs.length
+      ? evs.map((e, idx) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; font-weight:800; font-size:12px;">
+          <span>★ ${e.title}</span>
+          <button class="btn-soft" style="padding:2px 8px; font-size:10px;" onclick="deleteEvent('${selectedDateStr}', ${idx})">削除</button>
+        </div>`).join('')
+      : `<div style="font-size:12px; color:var(--muted); margin-bottom:6px;">イベントなし</div>`;
+
+    const mealHtml = meals.length
+      ? meals.map(m => {
+          const items = [
+            m.main ? `${m.main}${m.mainG && m.mainG!=='なし' ? '('+m.mainG+')' : ''}` : '',
+            m.side ? `${m.side}${m.sideG && m.sideG!=='なし' ? '('+m.sideG+')' : ''}` : '',
+            m.dessert ? `${m.dessert}${m.dessertG && m.dessertG!=='なし' ? '('+m.dessertG+')' : ''}` : ''
+          ].filter(Boolean).join('・');
+          return `<div class="mini-tl-row"><b style="width:52px; color:#C85A17;">${m.type}</b><span>${items}</span></div>`;
+        }).join('')
+      : `<div style="font-size:12px; color:var(--muted);">この日のごはん記録はまだありません</div>`;
+
+    const tlHtml = scheds.map(s => `
+      <div class="mini-tl-row">
+        <b style="width:42px; color:#5A4636;">${s.time}</b>
+        <span style="font-weight:700;">${s.label}</span>
+        ${s.note ? `<span style="color:var(--muted); font-size:11px;">（${s.note}）</span>` : ''}
+      </div>`).join('');
+
+    wrap.innerHTML = `
+      <div class="diary-sheet">
+        <div class="diary-header-bar">
+          <div class="diary-date-big">${dObj.getMonth()+1}月${dObj.getDate()}日の日記帳</div>
+          <button class="btn-soft" onclick="setCalMode('month')">月へ戻る</button>
+        </div>
+
+        <div class="diary-block">
+          <div class="diary-block-title">${SVGS.photo.replace('viewBox','width="15" height="15" viewBox')} 今日のアルバム</div>
+          ${photosHtml}
+          <div style="display:flex; gap:6px;">
+            <button class="btn-soft" style="flex:1;" onclick="document.getElementById('diaryPhotoInput').click()">＋ 写真を貼る</button>
+            <a href="https://photos.google.com/" target="_blank" rel="noopener" style="flex:1; text-decoration:none;">
+              <button class="btn-soft" style="width:100%;">Googleフォト</button>
+            </a>
+          </div>
+        </div>
+
+        <div class="diary-block">
+          <div class="diary-block-title">${SVGS.star} できごと・記念日</div>
+          ${evHtml}
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <input id="dayEventInput" class="text-input" style="height:36px;" placeholder="例：初めて歩いた！" />
+            <button class="btn-primary" style="width:auto; padding:0 14px; height:36px; font-size:12px;" onclick="addDayEvent()">追加</button>
+          </div>
+        </div>
+
+        <div class="diary-block">
+          <div class="diary-block-title">${SVGS.meal.replace('viewBox','width="15" height="15" viewBox')} 今日のごはん</div>
+          ${mealHtml}
+        </div>
+
+        <div class="diary-block">
+          <div class="diary-block-title">${SVGS.clock.replace('viewBox','width="15" height="15" viewBox')} 1日のタイム記録</div>
+          ${tlHtml}
+        </div>
+
+        <div class="diary-block" style="margin-bottom:0;">
+          <div class="diary-block-title">${SVGS.book} 今日の育児日記メモ</div>
+          <textarea id="diaryMemoArea" class="diary-textarea" placeholder="今日のときちかの様子やかわいかったことを残そう">${noteVal}</textarea>
+          <button class="btn-primary" style="margin-top:8px; padding:9px;" onclick="saveDiaryNote()">日記メモを保存</button>
+        </div>
+      </div>
+    `;
+  }
 }
 
 function addEvent() {
@@ -1030,14 +970,65 @@ function addEvent() {
   renderCalendar();
   showToast('イベントを追加しました');
 }
+
+function addDayEvent() {
+  const inp = document.getElementById('dayEventInput');
+  const v = inp.value.trim();
+  if (!v) return;
+  if (!state.events[selectedDateStr]) state.events[selectedDateStr] = [];
+  state.events[selectedDateStr].push({ title: v });
+  persist();
+  renderCalendar();
+  showToast('記念日を追加しました');
+}
+
 function deleteEvent(ds, idx) {
   state.events[ds].splice(idx, 1);
   persist();
   renderCalendar();
 }
 
+function saveDiaryNote() {
+  const v = document.getElementById('diaryMemoArea').value;
+  state.diaryNotes[selectedDateStr] = v;
+  persist();
+  showToast('日記メモを保存しました');
+}
+
+function handleDiaryPhotoUpload(evt) {
+  const file = evt.target.files && evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 480;
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+      if (!state.diaryPhotos[selectedDateStr]) state.diaryPhotos[selectedDateStr] = [];
+      state.diaryPhotos[selectedDateStr].push(dataUrl);
+      persist();
+      renderCalendar();
+      showToast('写真をアルバムに貼りました');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  evt.target.value = '';
+}
+
+function deleteDiaryPhoto(ds, idx) {
+  state.diaryPhotos[ds].splice(idx, 1);
+  persist();
+  renderCalendar();
+}
+
 // ==========================================
-// ④ ごはん・ミルク（選択のみセレクト＋直近順＋コピペ）
+// ごはん・ミルク（選択のみセレクト＋直近順＋コピペ）
 // ==========================================
 function initSelectOptions() {
   const gOpts = ['なし'];
@@ -1047,19 +1038,19 @@ function initSelectOptions() {
     el.innerHTML = gOpts.map(v => `<option value="${v}">${v}</option>`).join('');
     el.value = idx === 0 ? '80g' : idx === 1 ? '100g' : '30g';
   });
-  const mlEl = document.getElementById('selMilkMl');
+
   let mlHtml = '';
   for (let m = 10; m <= 300; m += 10) mlHtml += `<option value="${m}ml">${m}ml</option>`;
-  mlEl.innerHTML = mlHtml;
-  mlEl.value = '160ml';
+  document.getElementById('selMilkMl').innerHTML = mlHtml;
+  document.getElementById('selMilkMl').value = '160ml';
+  document.getElementById('modalMilkMl').innerHTML = mlHtml;
+  document.getElementById('modalMilkMl').value = '160ml';
 
-  const mh = document.getElementById('modalHour');
-  const mm = document.getElementById('modalMin');
   let hh = '', mn = '';
   for (let h = 0; h < 24; h++) hh += `<option value="${String(h).padStart(2,'0')}">${String(h).padStart(2,'0')}時</option>`;
   for (let m = 0; m < 60; m += 5) mn += `<option value="${String(m).padStart(2,'0')}">${String(m).padStart(2,'0')}分</option>`;
-  mh.innerHTML = hh;
-  mm.innerHTML = mn;
+  document.getElementById('modalHour').innerHTML = hh;
+  document.getElementById('modalMin').innerHTML = mn;
 }
 
 function setMealType(t) {
@@ -1117,11 +1108,8 @@ function copyMealText() {
 }
 function fallbackCopy(txt) {
   const ta = document.createElement('textarea');
-  ta.value = txt;
-  document.body.appendChild(ta);
-  ta.select();
-  document.execCommand('copy');
-  document.body.removeChild(ta);
+  ta.value = txt; document.body.appendChild(ta); ta.select();
+  document.execCommand('copy'); document.body.removeChild(ta);
   showToast('コピーしました！');
 }
 
@@ -1133,8 +1121,7 @@ function saveMeal() {
   if (!main && !side && !dessert) return showToast('食べ物を入力してください');
 
   state.meals.push({
-    date: ds,
-    type: currentMealType,
+    date: ds, type: currentMealType,
     main, mainG: document.getElementById('selMainG').value,
     side, sideG: document.getElementById('selSideG').value,
     dessert, dessertG: document.getElementById('selDessertG').value
@@ -1151,7 +1138,7 @@ function saveMilk() {
   const ds = document.getElementById('mealDate').value || fmtDate(new Date());
   const ml = document.getElementById('selMilkMl').value;
   const now = new Date();
-  const hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const hm = `${String(now.getHours()).padStart(2,'0')}:${String(Math.floor(now.getMinutes()/5)*5).padStart(2,'0')}`;
   state.milks.push({ date: ds, time: hm, ml });
   ensureDaySchedule(ds);
   state.schedules[ds].push({ id: 'mk_' + Date.now(), time: hm, kind: 'milk', label: `ミルク ${ml}`, note: '' });
@@ -1160,7 +1147,7 @@ function saveMilk() {
 }
 
 // ==========================================
-// ⑥ ぴよログ風 タイムスケジュール
+// ④ ぴよログ風 タイムスケジュール（時間設定モーダル先出し）
 // ==========================================
 function ensureDaySchedule(ds) {
   if (state.schedules[ds]) return;
@@ -1202,17 +1189,15 @@ function renderSchedule() {
   ensureDaySchedule(ds);
   const items = [...state.schedules[ds]].sort((a, b) => a.time.localeCompare(b.time));
 
-  // サマリー集計
   const cnt = { meal: 0, pee: 0, poop: 0, bath: 0, milk: 0 };
   items.forEach(it => { if (cnt[it.kind] !== undefined) cnt[it.kind]++; });
   document.getElementById('piyoSummary').innerHTML = `
-    <span class="sum-badge">${SVGS.meal.replace('width="24"','width="14"').replace('height="24"','height="14"')} ごはん ${cnt.meal}回</span>
-    <span class="sum-badge">${SVGS.pee.replace('width="22"','width="14"').replace('height="22"','height="14"')} おしっこ ${cnt.pee}回</span>
-    <span class="sum-badge">${SVGS.poop.replace('width="22"','width="14"').replace('height="22"','height="14"')} うんち ${cnt.poop}回</span>
-    <span class="sum-badge">${SVGS.bath.replace('width="20"','width="14"').replace('height="20"','height="14"')} お風呂 ${cnt.bath}回</span>
+    <span class="sum-badge">${SVGS.meal.replace('viewBox','width="14" height="14" viewBox')} ごはん ${cnt.meal}</span>
+    <span class="sum-badge">${SVGS.pee.replace('width="22"','width="14"').replace('height="22"','height="14"')} おしっこ ${cnt.pee}</span>
+    <span class="sum-badge">${SVGS.poop.replace('width="22"','width="14"').replace('height="22"','height="14"')} うんち ${cnt.poop}</span>
+    <span class="sum-badge">${SVGS.milk.replace('width="22"','width="14"').replace('height="22"','height="14"')} ミルク ${cnt.milk}</span>
   `;
 
-  // 左の0〜23時レール（ぴよログ風）
   const byHour = {};
   items.forEach(it => {
     const h = parseInt(it.time.split(':')[0], 10);
@@ -1227,9 +1212,7 @@ function renderSchedule() {
   }
   document.getElementById('hourRail').innerHTML = railHtml;
 
-  // 右の時系列ログ
-  const listEl = document.getElementById('timelineList');
-  listEl.innerHTML = items.map(it => {
+  document.getElementById('timelineList').innerHTML = items.map(it => {
     const st = KIND_STYLE[it.kind] || KIND_STYLE.meal;
     return `<div class="tl-item" onclick="openEditSched('${it.id}')">
       <div class="tl-time">${it.time}</div>
@@ -1242,19 +1225,31 @@ function renderSchedule() {
   }).join('');
 }
 
-function quickAdd(kind) {
-  const ds = document.getElementById('schedDate').value || fmtDate(new Date());
-  ensureDaySchedule(ds);
+// ④ おしっこ・うんち・保湿・ミルク等を押したら、まず時間設定モーダルを開く
+function openQuickTimeModal(kind) {
+  editingSchedId = null;
+  pendingQuickKind = (kind === 'custom') ? 'sleep' : kind;
   const now = new Date();
   const min5 = Math.round(now.getMinutes() / 5) * 5;
   const h = min5 === 60 ? (now.getHours() + 1) % 24 : now.getHours();
   const m = min5 === 60 ? 0 : min5;
-  const hm = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
-  const labels = { pee: 'おしっこ', poop: 'うんち', lotion: '保湿', milk: 'ミルク 160ml' };
-  state.schedules[ds].push({ id: 'q_' + Date.now(), time: hm, kind, label: labels[kind] || kind, note: '' });
-  persist();
-  renderSchedule();
-  showToast(`${hm} ${labels[kind]}を追加しました`);
+
+  const presetLabels = {
+    pee: 'おしっこ',
+    poop: 'うんち',
+    lotion: '保湿',
+    milk: 'ミルク',
+    custom: 'お昼寝'
+  };
+  document.getElementById('modalTitle').textContent = `${presetLabels[kind]}の時間を設定`;
+  document.getElementById('modalHour').value = String(h).padStart(2, '0');
+  document.getElementById('modalMin').value = String(m).padStart(2, '0');
+  document.getElementById('modalLabel').value = presetLabels[kind];
+  document.getElementById('modalNote').value = '';
+  document.getElementById('modalMilkWrap').style.display = (kind === 'milk') ? 'block' : 'none';
+  document.getElementById('modalDelBtn').style.display = 'none';
+  document.getElementById('modalSaveBtn').textContent = '貼り付ける';
+  document.getElementById('schedModal').classList.add('open');
 }
 
 function openEditSched(id) {
@@ -1262,25 +1257,16 @@ function openEditSched(id) {
   const it = (state.schedules[ds] || []).find(x => x.id === id);
   if (!it) return;
   editingSchedId = id;
+  pendingQuickKind = it.kind;
   const [hh, mm] = it.time.split(':');
   document.getElementById('modalTitle').textContent = 'スケジュールを編集';
   document.getElementById('modalHour').value = hh;
   document.getElementById('modalMin').value = String(Math.round(parseInt(mm,10)/5)*5 % 60).padStart(2,'0');
   document.getElementById('modalLabel').value = it.label;
   document.getElementById('modalNote').value = it.note || '';
+  document.getElementById('modalMilkWrap').style.display = 'none';
   document.getElementById('modalDelBtn').style.display = 'inline-flex';
-  document.getElementById('schedModal').classList.add('open');
-}
-
-function openAddCustomSched() {
-  editingSchedId = null;
-  const now = new Date();
-  document.getElementById('modalTitle').textContent = '新しい記録を追加';
-  document.getElementById('modalHour').value = String(now.getHours()).padStart(2,'0');
-  document.getElementById('modalMin').value = String(Math.floor(now.getMinutes()/5)*5).padStart(2,'0');
-  document.getElementById('modalLabel').value = 'お昼寝';
-  document.getElementById('modalNote').value = '';
-  document.getElementById('modalDelBtn').style.display = 'none';
+  document.getElementById('modalSaveBtn').textContent = '保存する';
   document.getElementById('schedModal').classList.add('open');
 }
 
@@ -1288,19 +1274,27 @@ function closeModal() { document.getElementById('schedModal').classList.remove('
 
 function confirmSchedModal() {
   const ds = document.getElementById('schedDate').value || fmtDate(new Date());
+  ensureDaySchedule(ds);
   const time = `${document.getElementById('modalHour').value}:${document.getElementById('modalMin').value}`;
-  const label = document.getElementById('modalLabel').value.trim() || '記録';
+  let label = document.getElementById('modalLabel').value.trim() || '記録';
   const note = document.getElementById('modalNote').value.trim();
+
+  if (!editingSchedId && pendingQuickKind === 'milk') {
+    const ml = document.getElementById('modalMilkMl').value;
+    if (!label.includes('ml')) label = `${label} ${ml}`;
+  }
+
   if (editingSchedId) {
     const it = state.schedules[ds].find(x => x.id === editingSchedId);
     if (it) { it.time = time; it.label = label; it.note = note; }
+    showToast(`${time} に更新しました`);
   } else {
-    state.schedules[ds].push({ id: 'c_' + Date.now(), time, kind: 'sleep', label, note });
+    state.schedules[ds].push({ id: 't_' + Date.now(), time, kind: pendingQuickKind, label, note });
+    showToast(`${time} に「${label}」を貼り付けました`);
   }
   persist();
   closeModal();
   renderSchedule();
-  showToast('スケジュールを更新しました');
 }
 
 function deleteSchedItem() {
@@ -1313,7 +1307,7 @@ function deleteSchedItem() {
 }
 
 // ==========================================
-// 成長曲線（軽量SVGグラフ）
+// 成長曲線（SVG）
 // ==========================================
 function saveGrowth() {
   const d = document.getElementById('growDate').value || fmtDate(new Date());
@@ -1378,6 +1372,7 @@ function renderGrowthChart() {
 hydrateIcons();
 updateAgeBadge();
 initSelectOptions();
+bindPullTabGesture();
 document.getElementById('mealDate').value = selectedDateStr;
 document.getElementById('schedDate').value = selectedDateStr;
 document.getElementById('growDate').value = selectedDateStr;
@@ -1391,4 +1386,4 @@ renderGrowthChart();
 </html>
 """
 
-components.html(APP_HTML, height=860, scrolling=True)
+components.html(APP_HTML, height=900, scrolling=True)
