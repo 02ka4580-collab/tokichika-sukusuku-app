@@ -337,9 +337,10 @@ with tab_cal:
       st.info("この月のイベントはまだないよ。")
     else:
       for _, r in month_evs.iterrows():
+        memo_val = str(r.get("memo", "")).strip()
+        memo_html = f"（{memo_val}）" if memo_val else ""
         st.markdown(
-            f'<div class="happy-card">🌟 <b>{r["date"]}</b>：{r["event_title"]}'
-            f' {f"（{r[\'memo\']}）" if str(r.get("memo", "")).strip() else ""}</div>',
+            f'<div class="happy-card">🌟 <b>{r["date"]}</b>：{r["event_title"]}{memo_html}</div>',
             unsafe_allow_html=True,
         )
   else:
