@@ -28,7 +28,8 @@ st.markdown(
 )
 
 # GASのウェブアプリURLをここに貼り付けると、URL入力の手間すらなくなります（空欄でもアプリ画面から設定可能）
-PRESET_GAS_URL = ""
+PRESET_GAS_URL = "https://script.google.com/macros/s/AKfycbzuQEtnG4ekYMZXzC8fQy5E3G3k5b94C9_SBaLwWhehqSh9-kx3eq3bhFki2u6BK0ozu/exec"
+
 
 APP_HTML = r"""
 <!DOCTYPE html>
