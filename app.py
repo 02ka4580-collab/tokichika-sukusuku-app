@@ -27,6 +27,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# GASのウェブアプリURLをここに貼り付けると、URL入力の手間すらなくなります（空欄でもアプリ画面から設定可能）
+PRESET_GAS_URL = ""
+
 APP_HTML = r"""
 <!DOCTYPE html>
 <html lang="ja">
@@ -68,22 +71,46 @@ APP_HTML = r"""
     justify-content: space-between;
     background: linear-gradient(135deg, #FFE484 0%, #FFB76B 100%);
     border-radius: 18px;
-    padding: 10px 14px;
+    padding: 10px 12px;
     margin-bottom: 0;
     box-shadow: 0 4px 12px rgba(255, 160, 80, 0.22);
     position: relative;
     z-index: 15;
+    gap: 6px;
   }
-  .header-left { display: flex; align-items: center; gap: 8px; }
+  .header-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .header-title {
-    font-size: 18px; font-weight: 800; color: #4A2D16;
-    letter-spacing: 0.03em; margin: 0;
+    font-size: 17px; font-weight: 800; color: #4A2D16;
+    letter-spacing: 0.02em; margin: 0; white-space: nowrap;
   }
+  .header-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .age-pill {
     background: rgba(255, 255, 255, 0.92);
-    color: #C85A17; font-size: 11px; font-weight: 800;
-    padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    color: #C85A17; font-size: 10.5px; font-weight: 800;
+    padding: 4px 9px; border-radius: 999px; white-space: nowrap;
   }
+  .sync-pill-btn {
+    border: none;
+    background: rgba(255, 255, 255, 0.95);
+    color: #3E2F26;
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+  }
+  .sync-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #BBB; display: inline-block;
+  }
+  .sync-dot.ok { background: #2ECC71; }
+  .sync-dot.busy { background: #F39C12; }
+  .sync-dot.err { background: #E74C3C; }
 
   /* 上部・付箋タブ */
   .storybook-nav-wrap {
@@ -283,10 +310,8 @@ APP_HTML = r"""
   }
   .mini-tl-row:last-child { border-bottom: none; }
 
-  /* ごはん入力行（入力＋量＋追加/削除ボタン） */
-  .meal-cat-group {
-    margin-bottom: 10px;
-  }
+  /* ごはん入力行 */
+  .meal-cat-group { margin-bottom: 10px; }
   .meal-row {
     display: grid;
     grid-template-columns: 1fr 82px 40px;
@@ -295,35 +320,18 @@ APP_HTML = r"""
     margin-bottom: 6px;
   }
   .row-action-btn {
-    height: 40px;
-    width: 40px;
-    border-radius: 11px;
-    border: 1.5px solid #F2C9A0;
-    background: #FFF3E0;
-    color: #E66A1F;
-    font-family: inherit;
-    font-size: 20px;
-    font-weight: 800;
-    line-height: 1;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    height: 40px; width: 40px; border-radius: 11px;
+    border: 1.5px solid #F2C9A0; background: #FFF3E0; color: #E66A1F;
+    font-family: inherit; font-size: 20px; font-weight: 800; line-height: 1;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
   }
   .row-action-btn:active { transform: scale(0.94); background: #FFE2BD; }
   .row-action-btn.del {
-    border-color: #F0D2D2;
-    background: #FFF5F5;
-    color: #D64545;
-    font-size: 16px;
+    border-color: #F0D2D2; background: #FFF5F5; color: #D64545; font-size: 16px;
   }
   .slot-status {
-    font-size: 11px;
-    font-weight: 800;
-    padding: 4px 10px;
-    border-radius: 999px;
-    display: inline-block;
-    margin-bottom: 8px;
+    font-size: 11px; font-weight: 800; padding: 4px 10px;
+    border-radius: 999px; display: inline-block; margin-bottom: 8px;
   }
   .slot-status.saved { background: #E6F8EE; color: #268955; }
   .slot-status.empty { background: #F6EFE6; color: var(--muted); }
@@ -415,13 +423,19 @@ APP_HTML = r"""
 <body>
 <div class="app-shell">
 
-  <!-- コンパクトヘッダー -->
+  <!-- コンパクトヘッダー（右上に夫婦同期ボタン付き） -->
   <header class="top-header">
     <div class="header-left">
       <span class="ico" data-svg="bear"></span>
       <h1 class="header-title">ときちか日誌</h1>
     </div>
-    <div class="age-pill" id="ageBadge"></div>
+    <div class="header-right">
+      <div class="age-pill" id="ageBadge"></div>
+      <button class="sync-pill-btn" onclick="openSyncModal()" title="夫婦同期設定">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncText">同期</span>
+      </button>
+    </div>
   </header>
 
   <!-- 上部の付箋タブ -->
@@ -488,8 +502,6 @@ APP_HTML = r"""
       </div>
 
       <div id="mealSlotStatus"></div>
-
-      <!-- 主食・おかず・デザート（おやつ選択時は「おやつ」のみ表示） -->
       <div id="mealRowsContainer"></div>
 
       <div style="margin-top:8px;">
@@ -610,15 +622,38 @@ APP_HTML = r"""
   </div>
 </div>
 
+<!-- 夫婦同期設定モーダル -->
+<div class="modal-backdrop" id="syncModal">
+  <div class="modal-box">
+    <div class="section-title"><span class="ico" data-svg="sync"></span>夫婦リアルタイム同期設定</div>
+    <p style="font-size:11.5px; color:var(--muted); margin:0 0 10px 0; line-height:1.5;">
+      スプレッドシートのGASウェブアプリURLを1回だけ設定すると、パパとママのスマホ間で自動同期されます。
+    </p>
+    <label class="field-label">GASウェブアプリURL（...exec）</label>
+    <input id="gasUrlInput" class="text-input" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:8px;" />
+    <div id="syncLastInfo" style="font-size:11px; color:var(--muted); margin-bottom:10px;"></div>
+    <div class="modal-actions" style="margin-top:8px;">
+      <button class="btn-soft" style="flex:1;" onclick="pullFromCloud(true)">今すぐ受信</button>
+      <button class="btn-soft" style="flex:1;" onclick="pushToCloud(true)">今すぐ送信</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-soft" style="flex:1;" onclick="closeSyncModal()">閉じる</button>
+      <button class="btn-primary" style="flex:1.4;" onclick="saveGasUrl()">URLを保存して同期</button>
+    </div>
+  </div>
+</div>
+
 <input type="file" id="diaryPhotoInput" accept="image/*" style="display:none;" onchange="handleDiaryPhotoUpload(event)" />
 <div class="toast" id="toast"></div>
 
 <script>
+const PRESET_GAS_URL = "__PRESET_GAS_URL__";
+
 // ==========================================
 // オリジナルフラットSVGアイコン集
 // ==========================================
 const SVGS = {
-  bear: `<svg viewBox="0 0 32 32" width="24" height="24"><circle cx="9" cy="9" r="4.5" fill="#C68642"/><circle cx="23" cy="9" r="4.5" fill="#C68642"/><circle cx="16" cy="17" r="10" fill="#D99B5E"/><ellipse cx="16" cy="20" rx="4.5" ry="3.5" fill="#FCE5CD"/><circle cx="12.5" cy="15" r="1.4" fill="#3E2F26"/><circle cx="19.5" cy="15" r="1.4" fill="#3E2F26"/><circle cx="16" cy="18.5" r="1.5" fill="#5A3A22"/></svg>`,
+  bear: `<svg viewBox="0 0 32 32" width="22" height="22"><circle cx="9" cy="9" r="4.5" fill="#C68642"/><circle cx="23" cy="9" r="4.5" fill="#C68642"/><circle cx="16" cy="17" r="10" fill="#D99B5E"/><ellipse cx="16" cy="20" rx="4.5" ry="3.5" fill="#FCE5CD"/><circle cx="12.5" cy="15" r="1.4" fill="#3E2F26"/><circle cx="19.5" cy="15" r="1.4" fill="#3E2F26"/><circle cx="16" cy="18.5" r="1.5" fill="#5A3A22"/></svg>`,
   cal: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4.5" width="18" height="16.5" rx="4" fill="#FFF" stroke="#C98A00" stroke-width="2"/><path d="M3 9.5h18" stroke="#C98A00" stroke-width="2"/><path d="M8 2.5v3.5M16 2.5v3.5" stroke="#C98A00" stroke-width="2.2" stroke-linecap="round"/><rect x="7" y="12.5" width="3.2" height="3.2" rx="0.8" fill="#FF964F"/><rect x="13.5" y="12.5" width="3.2" height="3.2" rx="0.8" fill="#7ED6A5"/></svg>`,
   meal: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#FFF" stroke="#D96B27" stroke-width="2"/><path d="M9 7v10M7.2 7v3.5c0 1 .8 1.8 1.8 1.8s1.8-.8 1.8-1.8V7" stroke="#D96B27" stroke-width="1.8" stroke-linecap="round"/><path d="M15.2 7c1.4 0 2.2 1.2 2.2 2.8s-.8 2.8-2.2 2.8V17" stroke="#D96B27" stroke-width="1.8" stroke-linecap="round"/></svg>`,
   clock: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#FFF" stroke="#2D9C6B" stroke-width="2"/><path d="M12 7v5.2l3.4 2" stroke="#2D9C6B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -635,7 +670,8 @@ const SVGS = {
   bath: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4 12h16v2.5a4.5 4.5 0 01-4.5 4.5h-7A4.5 4.5 0 014 14.5V12z" fill="#90E0EF" stroke="#0077B6" stroke-width="1.8"/><circle cx="9" cy="8.5" r="1.5" fill="#90E0EF"/><circle cx="13" cy="7" r="2" fill="#90E0EF"/></svg>`,
   school: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><rect x="5" y="7" width="14" height="13" rx="3" fill="#FFADAD" stroke="#D64545" stroke-width="1.8"/><path d="M9 7V5.5a3 3 0 016 0V7" stroke="#D64545" stroke-width="1.8"/></svg>`,
   plus: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none"><circle cx="12" cy="12" r="9" fill="#FFF3E0" stroke="#F27D32" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="#F27D32" stroke-width="2.2" stroke-linecap="round"/></svg>`,
-  book: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v17H6.5A2.5 2.5 0 014 17.5v-12z" fill="#FFF" stroke="#C85A17" stroke-width="2"/><path d="M8 7h8M8 11h6" stroke="#C85A17" stroke-width="1.8" stroke-linecap="round"/></svg>`
+  book: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v17H6.5A2.5 2.5 0 014 17.5v-12z" fill="#FFF" stroke="#C85A17" stroke-width="2"/><path d="M8 7h8M8 11h6" stroke="#C85A17" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  sync: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M4 11a8 8 0 0113.6-5.7L20 7.5M20 13a8 8 0 01-13.6 5.7L4 16.5" stroke="#2D9C6B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 3.5v4h-4M4 20.5v-4h4" stroke="#2D9C6B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 };
 
 function hydrateIcons() {
@@ -646,16 +682,29 @@ function hydrateIcons() {
 }
 
 // ==========================================
-// 状態管理（localStorage）
+// 状態管理＆夫婦クラウド同期（GAS連携）
 // ==========================================
 const BIRTH = new Date(2025, 9, 3);
 const STORAGE_KEY = 'tokichika_nisshi_v2';
+const GAS_URL_KEY = 'tokichika_gas_url_v1';
 
 const DEFAULT_KEYWORDS = {
   main: ['ごはん','ご飯','おかゆ','軟飯','うどん','そうめん','パン','食パン','パスタ','おやき','おにぎり','米粉パン'],
   dessert: ['バナナ','りんご','いちご','みかん','ぶどう','ヨーグルト','ゼリー','プリン','ボーロ','せんべい','おやつ'],
   side: ['シチュー','鮭','しらす','カマス','豆腐','納豆','卵','ブロッコリー','にんじん','かぼちゃ','スープ','味噌汁','カレー','鶏','豚']
 };
+
+function getGasUrl() {
+  return (localStorage.getItem(GAS_URL_KEY) || PRESET_GAS_URL || '').trim();
+}
+
+function setSyncIndicator(status, label) {
+  const dot = document.getElementById('syncDot');
+  const txt = document.getElementById('syncText');
+  if (!dot || !txt) return;
+  dot.className = 'sync-dot ' + (status || '');
+  txt.textContent = label || '同期';
+}
 
 function loadState() {
   try {
@@ -691,12 +740,120 @@ function loadState() {
   };
 }
 let state = loadState();
-function persist() {
+let lastCloudUpdated = '';
+
+function saveLocalOnly() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {
     showToast('保存容量がいっぱいです。古い写真を少し消してください');
   }
+}
+
+function persist() {
+  saveLocalOnly();
+  pushToCloud(false);
+}
+
+// クラウドへ送信（写真は容量対策でローカル保持、記録データはすべて同期）
+async function pushToCloud(manual) {
+  const url = getGasUrl();
+  if (!url) {
+    setSyncIndicator('', '未設定');
+    if (manual) showToast('先にGASのURLを設定してね');
+    return;
+  }
+  setSyncIndicator('busy', '送信中');
+  try {
+    const syncPayload = {
+      events: state.events,
+      meals: state.meals,
+      milks: state.milks,
+      recentFoods: state.recentFoods,
+      schedules: state.schedules,
+      diaryNotes: state.diaryNotes,
+      growth: state.growth
+    };
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ payload: syncPayload })
+    });
+    const data = await res.json();
+    if (data && data.ok) {
+      lastCloudUpdated = data.updated_at || '';
+      setSyncIndicator('ok', '同期済');
+      if (manual) showToast('スプレッドシートへ送信しました');
+    } else {
+      setSyncIndicator('err', 'エラー');
+    }
+  } catch (e) {
+    setSyncIndicator('err', '失敗');
+    if (manual) showToast('送信に失敗しました（URLを確認してね）');
+  }
+}
+
+// クラウドから最新データを受信して反映
+async function pullFromCloud(manual) {
+  const url = getGasUrl();
+  if (!url) {
+    setSyncIndicator('', '未設定');
+    if (manual) showToast('先にGASのURLを設定してね');
+    return;
+  }
+  setSyncIndicator('busy', '受信中');
+  try {
+    const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
+    const data = await res.json();
+    if (data && data.ok) {
+      lastCloudUpdated = data.updated_at || '';
+      if (data.payload) {
+        const remote = JSON.parse(data.payload);
+        state.events = remote.events || state.events;
+        state.meals = remote.meals || state.meals;
+        state.milks = remote.milks || state.milks;
+        state.recentFoods = remote.recentFoods || state.recentFoods;
+        state.schedules = remote.schedules || state.schedules;
+        state.diaryNotes = remote.diaryNotes || state.diaryNotes;
+        state.growth = remote.growth || state.growth;
+        saveLocalOnly();
+        refreshAllViews();
+      }
+      setSyncIndicator('ok', '同期済');
+      if (manual) showToast('最新データを受信しました');
+    } else {
+      setSyncIndicator('err', 'エラー');
+    }
+  } catch (e) {
+    setSyncIndicator('err', '失敗');
+    if (manual) showToast('受信に失敗しました（URLを確認してね）');
+  }
+}
+
+function openSyncModal() {
+  document.getElementById('gasUrlInput').value = getGasUrl();
+  document.getElementById('syncLastInfo').textContent = lastCloudUpdated
+    ? `最終同期：${lastCloudUpdated}`
+    : 'URL未設定、またはまだ同期されていません';
+  document.getElementById('syncModal').classList.add('open');
+}
+function closeSyncModal() { document.getElementById('syncModal').classList.remove('open'); }
+function saveGasUrl() {
+  const val = document.getElementById('gasUrlInput').value.trim();
+  localStorage.setItem(GAS_URL_KEY, val);
+  closeSyncModal();
+  if (val) {
+    pullFromCloud(true);
+  } else {
+    setSyncIndicator('', '未設定');
+  }
+}
+
+function refreshAllViews() {
+  renderCalendar();
+  onMealSlotChange();
+  renderSchedule();
+  renderGrowthChart();
 }
 
 function fmtDate(d) {
@@ -710,7 +867,6 @@ let currentMealType = '朝ごはん';
 let editingSchedId = null;
 let pendingQuickKind = 'custom';
 
-// ①② ごはん入力欄はデフォルト空欄＆量「なし」
 function createEmptyMealForm() {
   return {
     main: [{ name: '', g: 'なし' }],
@@ -754,12 +910,9 @@ function switchTab(tab) {
 function bindPullTabGesture() {
   document.querySelectorAll('.top-tab').forEach(tabBtn => {
     let startY = 0;
-    tabBtn.addEventListener('touchstart', e => {
-      startY = e.touches[0].clientY;
-    }, { passive: true });
+    tabBtn.addEventListener('touchstart', e => { startY = e.touches[0].clientY; }, { passive: true });
     tabBtn.addEventListener('touchend', e => {
-      const dy = e.changedTouches[0].clientY - startY;
-      if (dy > 14) switchTab(tabBtn.dataset.tab);
+      if (e.changedTouches[0].clientY - startY > 14) switchTab(tabBtn.dataset.tab);
     }, { passive: true });
   });
 }
@@ -875,7 +1028,7 @@ function renderCalendar() {
   } else {
     const dObj = new Date(selectedDateStr + 'T00:00:00');
     title.textContent = `${dObj.getFullYear()}年${dObj.getMonth()+1}月${dObj.getDate()}日(${dows[dObj.getDay()]})`;
-    ensureDaySchedule(selectedDateStr);
+    ensureDaySchedule(selectedDateStr, false);
     const evs = state.events[selectedDateStr] || [];
     const meals = state.meals.filter(x => x.date === selectedDateStr);
     const scheds = [...(state.schedules[selectedDateStr] || [])].sort((a,b) => a.time.localeCompare(b.time));
@@ -1006,7 +1159,7 @@ function handleDiaryPhotoUpload(evt) {
       const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
       if (!state.diaryPhotos[selectedDateStr]) state.diaryPhotos[selectedDateStr] = [];
       state.diaryPhotos[selectedDateStr].push(dataUrl);
-      persist();
+      saveLocalOnly();
       renderCalendar();
       showToast('写真をアルバムに貼りました');
     };
@@ -1018,12 +1171,12 @@ function handleDiaryPhotoUpload(evt) {
 
 function deleteDiaryPhoto(ds, idx) {
   state.diaryPhotos[ds].splice(idx, 1);
-  persist();
+  saveLocalOnly();
   renderCalendar();
 }
 
 // ==========================================
-// ①② ごはん・おやつ・ミルク（日時切替リセット＋おやつ専用欄）
+// ごはん・おやつ・ミルク
 // ==========================================
 function initSelectOptions() {
   let mlHtml = '';
@@ -1044,7 +1197,6 @@ function escapeHtml(s) {
   return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-// 日付×時間帯に合わせてフォームを初期化（未登録なら空欄＆量なし、登録済みなら復元）
 function loadMealFormForCurrentSlot() {
   const ds = document.getElementById('mealDate').value || fmtDate(new Date());
   const saved = [...state.meals].reverse().find(m => m.date === ds && m.type === currentMealType);
@@ -1095,7 +1247,6 @@ function renderMealRows() {
   document.getElementById('saveMealBtn').textContent =
     currentMealType === 'おやつ' ? 'このおやつを記録する' : 'このごはんを記録する';
 
-  // ② おやつタブのときは「おやつ」欄のみ表示
   const cats = (currentMealType === 'おやつ')
     ? [{ key: 'snack', label: 'おやつ', placeholder: '例：ボーロ、バナナ、せんべい' }]
     : [
@@ -1235,7 +1386,6 @@ function saveMeal() {
   });
   if (!items.length) return showToast('食べ物を入力してください');
 
-  // 同じ日付・同じ時間帯の記録があれば上書き更新
   state.meals = state.meals.filter(m => !(m.date === ds && m.type === currentMealType));
   state.meals.push({ date: ds, type: currentMealType, items });
 
@@ -1255,7 +1405,7 @@ function saveMilk() {
   const now = new Date();
   const hm = `${String(now.getHours()).padStart(2,'0')}:${String(Math.floor(now.getMinutes()/5)*5).padStart(2,'0')}`;
   state.milks.push({ date: ds, time: hm, ml });
-  ensureDaySchedule(ds);
+  ensureDaySchedule(ds, false);
   state.schedules[ds].push({ id: 'mk_' + Date.now(), time: hm, kind: 'milk', label: `ミルク ${ml}`, note: '' });
   persist();
   showToast(`${hm} ミルク ${ml}を記録しました`);
@@ -1264,7 +1414,7 @@ function saveMilk() {
 // ==========================================
 // ぴよログ風 タイムスケジュール
 // ==========================================
-function ensureDaySchedule(ds) {
+function ensureDaySchedule(ds, shouldSync = false) {
   if (state.schedules[ds]) return;
   const d = new Date(ds + 'T00:00:00');
   const isWeekend = d.getDay() === 0 || d.getDay() === 6;
@@ -1284,7 +1434,7 @@ function ensureDaySchedule(ds) {
     { id: 's_slp',  time: '20:00', kind: 'sleep', label: '就寝', note: '' }
   );
   state.schedules[ds] = items;
-  persist();
+  if (shouldSync) persist(); else saveLocalOnly();
 }
 
 const KIND_STYLE = {
@@ -1301,7 +1451,7 @@ const KIND_STYLE = {
 
 function renderSchedule() {
   const ds = document.getElementById('schedDate').value || fmtDate(new Date());
-  ensureDaySchedule(ds);
+  ensureDaySchedule(ds, false);
   const items = [...state.schedules[ds]].sort((a, b) => a.time.localeCompare(b.time));
 
   const cnt = { meal: 0, pee: 0, poop: 0, bath: 0, milk: 0 };
@@ -1388,7 +1538,7 @@ function closeModal() { document.getElementById('schedModal').classList.remove('
 
 function confirmSchedModal() {
   const ds = document.getElementById('schedDate').value || fmtDate(new Date());
-  ensureDaySchedule(ds);
+  ensureDaySchedule(ds, false);
   const time = `${document.getElementById('modalHour').value}:${document.getElementById('modalMin').value}`;
   let label = document.getElementById('modalLabel').value.trim() || '記録';
   const note = document.getElementById('modalNote').value.trim();
@@ -1490,13 +1640,17 @@ bindPullTabGesture();
 document.getElementById('mealDate').value = selectedDateStr;
 document.getElementById('schedDate').value = selectedDateStr;
 document.getElementById('growDate').value = selectedDateStr;
-renderCalendar();
-onMealSlotChange();
-renderSchedule();
-renderGrowthChart();
+refreshAllViews();
+
+// 起動時にクラウドから最新データを受信（URL未設定なら「未設定」表示）
+if (getGasUrl()) {
+  pullFromCloud(false);
+} else {
+  setSyncIndicator('', '未設定');
+}
 </script>
 </body>
 </html>
 """
 
-components.html(APP_HTML, height=900, scrolling=True)
+components.html(APP_HTML.replace("__PRESET_GAS_URL__", PRESET_GAS_URL), height=900, scrolling=True)
