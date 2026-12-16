@@ -85,13 +85,12 @@ APP_HTML = r"""
     padding: 4px 10px; border-radius: 999px; white-space: nowrap;
   }
 
-  /* ① 上部・しかけ絵本風 付箋タブ＋「し」の字の虹ギミック */
+  /* ① 上部・付箋タブ（虹を削除してスッキリ配置） */
   .storybook-nav-wrap {
     position: relative;
-    padding: 0 6px 26px 6px;
+    padding: 0 6px 12px 6px;
     margin-top: -2px;
-    margin-bottom: 6px;
-    overflow: hidden;
+    margin-bottom: 4px;
   }
   .top-sticky-nav {
     display: grid;
@@ -116,7 +115,7 @@ APP_HTML = r"""
     color: var(--ink);
     min-height: 52px;
     box-shadow: 0 4px 8px rgba(90, 60, 30, 0.12);
-    transition: min-height 0.28s cubic-bezier(0.22, 1.25, 0.36, 1), padding-top 0.25s, box-shadow 0.2s;
+    transition: min-height 0.26s cubic-bezier(0.22, 1.25, 0.36, 1), padding-top 0.22s, box-shadow 0.2s;
     position: relative;
     touch-action: pan-x;
   }
@@ -139,27 +138,6 @@ APP_HTML = r"""
   .top-tab[data-tab="sched"]  { background: #A8E6CF; }
   .top-tab[data-tab="growth"] { background: #A9D6FF; }
   .top-tab[data-tab="photo"]  { background: #FBC2D9; }
-
-  /* 引っ張ると「し」の字のように出てくる虹SVG */
-  .rainbow-gimmick {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 44px;
-    pointer-events: none;
-    z-index: 5;
-  }
-  .rainbow-path {
-    fill: none;
-    stroke-linecap: round;
-    stroke-dasharray: 420;
-    stroke-dashoffset: 420;
-    transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .rainbow-gimmick.bloom .rainbow-path {
-    stroke-dashoffset: 0;
-  }
 
   /* 共通カード・部品 */
   .card {
@@ -218,7 +196,7 @@ APP_HTML = r"""
   .select-only {
     appearance: none; -webkit-appearance: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238C7A6B' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px;
+    background-repeat: no-repeat; background-position: right 8px center; padding-right: 24px;
   }
 
   .page { display: none; }
@@ -261,7 +239,7 @@ APP_HTML = r"""
   .week-row.selected { border: 2px solid var(--accent); background: #FFF6EC; }
   .week-date-box { width: 46px; text-align: center; font-weight: 800; font-size: 12px; flex-shrink: 0; }
 
-  /* ② 日表示：絵本アルバム・日記風 */
+  /* 日表示：絵本アルバム・日記風 */
   .diary-sheet {
     background: #FFFEFA;
     border: 2px solid #F5E1C8;
@@ -304,8 +282,41 @@ APP_HTML = r"""
   }
   .mini-tl-row:last-child { border-bottom: none; }
 
-  /* ごはん・コピペ */
-  .meal-row { display: grid; grid-template-columns: 1fr 88px; gap: 8px; align-items: end; margin-bottom: 8px; }
+  /* ②③④ ごはん入力行（入力＋量＋追加/削除ボタン） */
+  .meal-cat-group {
+    margin-bottom: 10px;
+  }
+  .meal-row {
+    display: grid;
+    grid-template-columns: 1fr 82px 40px;
+    gap: 6px;
+    align-items: end;
+    margin-bottom: 6px;
+  }
+  .row-action-btn {
+    height: 40px;
+    width: 40px;
+    border-radius: 11px;
+    border: 1.5px solid #F2C9A0;
+    background: #FFF3E0;
+    color: #E66A1F;
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .row-action-btn:active { transform: scale(0.94); background: #FFE2BD; }
+  .row-action-btn.del {
+    border-color: #F0D2D2;
+    background: #FFF5F5;
+    color: #D64545;
+    font-size: 16px;
+  }
+
   .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .food-chip {
     border: 1px solid #ECD9C4; background: #FFF8EE; color: var(--ink);
@@ -402,8 +413,8 @@ APP_HTML = r"""
     <div class="age-pill" id="ageBadge"></div>
   </header>
 
-  <!-- ① 上部の付箋タブ（しかけ絵本：引っ張ると「し」の字の虹が出る） -->
-  <div class="storybook-nav-wrap" id="storybookNavWrap">
+  <!-- ① 上部の付箋タブ（虹削除済み） -->
+  <div class="storybook-nav-wrap">
     <nav class="top-sticky-nav" id="topStickyNav">
       <button class="top-tab active" data-tab="cal" onclick="switchTab('cal')">
         <span class="ico" data-svg="cal"></span><span>カレンダー</span>
@@ -421,17 +432,9 @@ APP_HTML = r"""
         <span class="ico" data-svg="photo"></span><span>アルバム</span>
       </button>
     </nav>
-
-    <!-- 「し」の字カーブのパステル虹ギミック -->
-    <svg class="rainbow-gimmick bloom" id="rainbowGimmick" viewBox="0 0 360 44" preserveAspectRatio="none">
-      <path class="rainbow-path" d="M 18 2 C 18 28, 30 34, 86 34 C 170 34, 250 32, 342 18" stroke="#FF9EB5" stroke-width="5"/>
-      <path class="rainbow-path" d="M 22 2 C 22 25, 34 30, 88 30 C 172 30, 252 28, 342 14" stroke="#FFD966" stroke-width="4.5" style="transition-delay:0.05s"/>
-      <path class="rainbow-path" d="M 26 2 C 26 22, 38 26, 90 26 C 174 26, 254 24, 342 10" stroke="#7ED6A5" stroke-width="4.5" style="transition-delay:0.1s"/>
-      <path class="rainbow-path" d="M 30 2 C 30 19, 42 22, 92 22 C 176 22, 256 20, 342 6" stroke="#7CC6FE" stroke-width="4" style="transition-delay:0.15s"/>
-    </svg>
   </div>
 
-  <!-- ③ カレンダー画面（月・週・日表示） -->
+  <!-- カレンダー画面（月・週・日表示） -->
   <section id="page-cal" class="page active">
     <div class="card">
       <div class="seg-group">
@@ -447,7 +450,6 @@ APP_HTML = r"""
       <div id="calContainer"></div>
     </div>
 
-    <!-- 月・週表示のときだけ下に出す簡易イベント入力 -->
     <div class="card" id="calQuickEventCard">
       <div class="section-title">
         <span class="ico" data-svg="star"></span>
@@ -460,7 +462,7 @@ APP_HTML = r"""
     </div>
   </section>
 
-  <!-- ごはん・ミルク画面 -->
+  <!-- ②③④ ごはん・ミルク画面 -->
   <section id="page-meal" class="page">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -474,36 +476,8 @@ APP_HTML = r"""
         <button class="seg-btn" data-mtype="おやつ" onclick="setMealType('おやつ')">おやつ</button>
       </div>
 
-      <div class="meal-row">
-        <div>
-          <label class="field-label">主食</label>
-          <input id="inMain" class="text-input" value="ごはん" oninput="updateCopyPreview()" placeholder="例：軟飯、うどん" />
-        </div>
-        <div>
-          <label class="field-label">量（選択のみ）</label>
-          <select id="selMainG" class="select-only" onchange="updateCopyPreview()"></select>
-        </div>
-      </div>
-      <div class="meal-row">
-        <div>
-          <label class="field-label">おかず</label>
-          <input id="inSide" class="text-input" value="シチュー" oninput="updateCopyPreview()" placeholder="例：鮭、豆腐" />
-        </div>
-        <div>
-          <label class="field-label">量（選択のみ）</label>
-          <select id="selSideG" class="select-only" onchange="updateCopyPreview()"></select>
-        </div>
-      </div>
-      <div class="meal-row">
-        <div>
-          <label class="field-label">デザート</label>
-          <input id="inDessert" class="text-input" value="バナナ" oninput="updateCopyPreview()" placeholder="例：いちご、ヨーグルト" />
-        </div>
-        <div>
-          <label class="field-label">量（選択のみ）</label>
-          <select id="selDessertG" class="select-only" onchange="updateCopyPreview()"></select>
-        </div>
-      </div>
+      <!-- 主食・おかず・デザート（各行に＋ボタン付きで複数品追加可能） -->
+      <div id="mealRowsContainer"></div>
 
       <div style="margin-top:8px;">
         <span class="field-label">直近で食べたもの（タップで自動振り分け入力）</span>
@@ -523,7 +497,7 @@ APP_HTML = r"""
     </div>
 
     <div class="card">
-      <div class="section-title"><span class="ico" data-svg="milk"></span>ミルク（10ml刻み・選択のみ）</div>
+      <div class="section-title"><span class="ico" data-svg="milk"></span>ミルク（10ml刻み）</div>
       <div style="display:grid; grid-template-columns: 1fr 110px; gap:8px; align-items:end;">
         <div>
           <label class="field-label">ミルク量</label>
@@ -534,7 +508,7 @@ APP_HTML = r"""
     </div>
   </section>
 
-  <!-- ④ ぴよログ風 タイムスケジュール画面 -->
+  <!-- ⑤ ぴよログ風 タイムスケジュール画面 -->
   <section id="page-sched" class="page">
     <div class="card" style="padding:12px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -546,7 +520,6 @@ APP_HTML = r"""
         <div class="hour-rail" id="hourRail"></div>
         <div class="timeline-list" id="timelineList"></div>
       </div>
-      <!-- 下部ボタン：押したらまず時間設定画面を開く -->
       <div class="quick-bar">
         <button class="quick-btn" onclick="openQuickTimeModal('pee')"><span class="ico" data-svg="pee"></span>おしっこ</button>
         <button class="quick-btn" onclick="openQuickTimeModal('poop')"><span class="ico" data-svg="poop"></span>うんち</button>
@@ -590,7 +563,7 @@ APP_HTML = r"""
     <div class="card">
       <div class="section-title"><span class="ico" data-svg="photo"></span>Googleフォト（ときちかアルバム）</div>
       <p style="font-size:12px; color:var(--muted); margin:0 0 12px 0; line-height:1.6;">
-        Googleフォトのアルバムを開けます。また、カレンダーの「日表示（日記）」からその日のベストショットを日記帳に貼ることもできます。
+        Googleフォトのアルバムを開けます。カレンダーの「日表示（日記）」からその日のベストショットを日記帳に貼ることもできます。
       </p>
       <a href="https://photos.google.com/" target="_blank" rel="noopener" style="text-decoration:none;">
         <button class="btn-primary">Googleフォトを開く</button>
@@ -599,17 +572,17 @@ APP_HTML = r"""
   </section>
 </div>
 
-<!-- ④ 時間設定・編集モーダル -->
+<!-- 時間設定・編集モーダル -->
 <div class="modal-backdrop" id="schedModal">
   <div class="modal-box">
     <div class="section-title" id="modalTitle">時間を設定して追加</div>
-    <label class="field-label">時刻（5分刻み・選択のみ）</label>
+    <label class="field-label">時刻（5分刻み）</label>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
       <select id="modalHour" class="select-only"></select>
       <select id="modalMin" class="select-only"></select>
     </div>
     <div id="modalMilkWrap" style="display:none; margin-bottom:10px;">
-      <label class="field-label">ミルク量（10ml刻み・選択のみ）</label>
+      <label class="field-label">ミルク量（10ml刻み）</label>
       <select id="modalMilkMl" class="select-only"></select>
     </div>
     <label class="field-label">項目名</label>
@@ -624,9 +597,7 @@ APP_HTML = r"""
   </div>
 </div>
 
-<!-- 日記写真アップロード用の非表示input -->
 <input type="file" id="diaryPhotoInput" accept="image/*" style="display:none;" onchange="handleDiaryPhotoUpload(event)" />
-
 <div class="toast" id="toast"></div>
 
 <script>
@@ -680,6 +651,14 @@ function loadState() {
       const parsed = JSON.parse(raw);
       if (!parsed.diaryNotes) parsed.diaryNotes = {};
       if (!parsed.diaryPhotos) parsed.diaryPhotos = {};
+      // ⑤ 既存データに「平日固定」「休日固定」が残っていれば自動で除去
+      if (parsed.schedules) {
+        Object.values(parsed.schedules).forEach(arr => {
+          arr.forEach(item => {
+            if (item.note === '平日固定' || item.note === '休日固定') item.note = '';
+          });
+        });
+      }
       return parsed;
     }
   } catch (e) {}
@@ -719,6 +698,15 @@ let currentMealType = '朝ごはん';
 let editingSchedId = null;
 let pendingQuickKind = 'custom';
 
+// ②③ ごはん入力欄の状態（カテゴリごとに複数行を持てる）
+let mealForm = {
+  main: [{ name: 'ごはん', g: '80g' }],
+  side: [{ name: 'シチュー', g: '100g' }],
+  dessert: [{ name: 'バナナ', g: '30g' }]
+};
+const G_OPTIONS = ['なし'];
+for (let g = 10; g <= 200; g += 5) G_OPTIONS.push(`${g}g`);
+
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -736,25 +724,15 @@ function updateAgeBadge() {
   document.getElementById('ageBadge').textContent = `${yrs}歳${rem}ヶ月・${days}日目`;
 }
 
-// ① しかけ絵本・虹の「し」の字アニメーション＋タブ切替
-function triggerRainbowGimmick() {
-  const rb = document.getElementById('rainbowGimmick');
-  rb.classList.remove('bloom');
-  void rb.offsetWidth; // リフローさせて毎回スッと描かれるようにする
-  rb.classList.add('bloom');
-}
-
 function switchTab(tab) {
   document.querySelectorAll('.top-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${tab}`));
-  triggerRainbowGimmick();
   if (tab === 'cal') renderCalendar();
-  if (tab === 'meal') { renderMealHistory(); updateCopyPreview(); }
+  if (tab === 'meal') { renderMealRows(); renderMealHistory(); updateCopyPreview(); }
   if (tab === 'sched') renderSchedule();
   if (tab === 'growth') renderGrowthChart();
 }
 
-// 付箋を下に引っ張るタッチ操作にも対応
 function bindPullTabGesture() {
   document.querySelectorAll('.top-tab').forEach(tabBtn => {
     let startY = 0;
@@ -763,15 +741,13 @@ function bindPullTabGesture() {
     }, { passive: true });
     tabBtn.addEventListener('touchend', e => {
       const dy = e.changedTouches[0].clientY - startY;
-      if (dy > 14) {
-        switchTab(tabBtn.dataset.tab);
-      }
+      if (dy > 14) switchTab(tabBtn.dataset.tab);
     }, { passive: true });
   });
 }
 
 // ==========================================
-// ②③ カレンダー（月・週・日表示）
+// カレンダー（月・週・日表示）
 // ==========================================
 function setCalMode(m) {
   calMode = m;
@@ -799,12 +775,22 @@ function shiftCal(delta) {
   renderCalendar();
 }
 
-// ③ 月・週カレンダーの日付を押したら「日表示」へ切り替える
 function openDayFromCalendar(ds) {
   selectedDateStr = ds;
   const d = new Date(ds + 'T00:00:00');
   calCursor = new Date(d.getFullYear(), d.getMonth(), 1);
   setCalMode('day');
+}
+
+function formatMealEntryItems(m) {
+  if (Array.isArray(m.items)) {
+    return m.items.map(it => `${it.name}${it.g && it.g !== 'なし' ? '(' + it.g + ')' : ''}`).join('・');
+  }
+  return [
+    m.main ? `${m.main}${m.mainG && m.mainG!=='なし' ? '('+m.mainG+')' : ''}` : '',
+    m.side ? `${m.side}${m.sideG && m.sideG!=='なし' ? '('+m.sideG+')' : ''}` : '',
+    m.dessert ? `${m.dessert}${m.dessertG && m.dessertG!=='なし' ? '('+m.dessertG+')' : ''}` : ''
+  ].filter(Boolean).join('・');
 }
 
 function renderCalendar() {
@@ -869,7 +855,6 @@ function renderCalendar() {
     }
     wrap.innerHTML = html;
   } else {
-    // ② 日表示（日記・アルバムビュー）
     const dObj = new Date(selectedDateStr + 'T00:00:00');
     title.textContent = `${dObj.getFullYear()}年${dObj.getMonth()+1}月${dObj.getDate()}日(${dows[dObj.getDay()]})`;
     ensureDaySchedule(selectedDateStr);
@@ -895,14 +880,7 @@ function renderCalendar() {
       : `<div style="font-size:12px; color:var(--muted); margin-bottom:6px;">イベントなし</div>`;
 
     const mealHtml = meals.length
-      ? meals.map(m => {
-          const items = [
-            m.main ? `${m.main}${m.mainG && m.mainG!=='なし' ? '('+m.mainG+')' : ''}` : '',
-            m.side ? `${m.side}${m.sideG && m.sideG!=='なし' ? '('+m.sideG+')' : ''}` : '',
-            m.dessert ? `${m.dessert}${m.dessertG && m.dessertG!=='なし' ? '('+m.dessertG+')' : ''}` : ''
-          ].filter(Boolean).join('・');
-          return `<div class="mini-tl-row"><b style="width:52px; color:#C85A17;">${m.type}</b><span>${items}</span></div>`;
-        }).join('')
+      ? meals.map(m => `<div class="mini-tl-row"><b style="width:52px; color:#C85A17;">${m.type}</b><span>${formatMealEntryItems(m)}</span></div>`).join('')
       : `<div style="font-size:12px; color:var(--muted);">この日のごはん記録はまだありません</div>`;
 
     const tlHtml = scheds.map(s => `
@@ -989,8 +967,7 @@ function deleteEvent(ds, idx) {
 }
 
 function saveDiaryNote() {
-  const v = document.getElementById('diaryMemoArea').value;
-  state.diaryNotes[selectedDateStr] = v;
+  state.diaryNotes[selectedDateStr] = document.getElementById('diaryMemoArea').value;
   persist();
   showToast('日記メモを保存しました');
 }
@@ -1028,17 +1005,9 @@ function deleteDiaryPhoto(ds, idx) {
 }
 
 // ==========================================
-// ごはん・ミルク（選択のみセレクト＋直近順＋コピペ）
+// ②③④ ごはん・ミルク（＋ボタンで複数品追加＆「量」表記）
 // ==========================================
 function initSelectOptions() {
-  const gOpts = ['なし'];
-  for (let g = 10; g <= 200; g += 5) gOpts.push(`${g}g`);
-  ['selMainG','selSideG','selDessertG'].forEach((id, idx) => {
-    const el = document.getElementById(id);
-    el.innerHTML = gOpts.map(v => `<option value="${v}">${v}</option>`).join('');
-    el.value = idx === 0 ? '80g' : idx === 1 ? '100g' : '30g';
-  });
-
   let mlHtml = '';
   for (let m = 10; m <= 300; m += 10) mlHtml += `<option value="${m}ml">${m}ml</option>`;
   document.getElementById('selMilkMl').innerHTML = mlHtml;
@@ -1051,6 +1020,69 @@ function initSelectOptions() {
   for (let m = 0; m < 60; m += 5) mn += `<option value="${String(m).padStart(2,'0')}">${String(m).padStart(2,'0')}分</option>`;
   document.getElementById('modalHour').innerHTML = hh;
   document.getElementById('modalMin').innerHTML = mn;
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderMealRows() {
+  const cats = [
+    { key: 'main', label: '主食', placeholder: '例：軟飯、うどん', defaultG: '80g' },
+    { key: 'side', label: 'おかず', placeholder: '例：鮭、豆腐、スープ', defaultG: '50g' },
+    { key: 'dessert', label: 'デザート', placeholder: '例：いちご、ヨーグルト', defaultG: '30g' }
+  ];
+  const container = document.getElementById('mealRowsContainer');
+  let html = '';
+
+  cats.forEach(cat => {
+    html += `<div class="meal-cat-group">`;
+    mealForm[cat.key].forEach((row, idx) => {
+      const opts = G_OPTIONS.map(v => `<option value="${v}" ${row.g === v ? 'selected' : ''}>${v}</option>`).join('');
+      const isFirst = idx === 0;
+      const actionBtn = isFirst
+        ? `<button type="button" class="row-action-btn" title="${cat.label}を追加" onclick="addMealRow('${cat.key}', '${cat.defaultG}')">＋</button>`
+        : `<button type="button" class="row-action-btn del" title="この行を削除" onclick="removeMealRow('${cat.key}', ${idx})">×</button>`;
+
+      html += `<div class="meal-row">
+        <div>
+          ${isFirst ? `<label class="field-label">${cat.label}</label>` : ''}
+          <input class="text-input" value="${escapeHtml(row.name)}" placeholder="${cat.placeholder}"
+            oninput="updateMealRowVal('${cat.key}', ${idx}, 'name', this.value)" />
+        </div>
+        <div>
+          ${isFirst ? `<label class="field-label">量</label>` : ''}
+          <select class="select-only" onchange="updateMealRowVal('${cat.key}', ${idx}, 'g', this.value)">${opts}</select>
+        </div>
+        <div>
+          ${isFirst ? `<label class="field-label" style="visibility:hidden;">追加</label>` : ''}
+          ${actionBtn}
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function addMealRow(catKey, defaultG) {
+  mealForm[catKey].push({ name: '', g: defaultG || 'なし' });
+  renderMealRows();
+  updateCopyPreview();
+}
+
+function removeMealRow(catKey, idx) {
+  if (mealForm[catKey].length <= 1) return;
+  mealForm[catKey].splice(idx, 1);
+  renderMealRows();
+  updateCopyPreview();
+}
+
+function updateMealRowVal(catKey, idx, field, val) {
+  if (!mealForm[catKey][idx]) return;
+  mealForm[catKey][idx][field] = val;
+  updateCopyPreview();
 }
 
 function setMealType(t) {
@@ -1073,28 +1105,38 @@ function renderMealHistory() {
 
 function pickRecentFood(food) {
   const cat = classifyFood(food);
-  const id = cat === 'main' ? 'inMain' : cat === 'dessert' ? 'inDessert' : 'inSide';
-  document.getElementById(id).value = food;
+  const emptyRow = mealForm[cat].find(r => !r.name.trim());
+  if (emptyRow) {
+    emptyRow.name = food;
+  } else {
+    const defG = cat === 'main' ? '80g' : cat === 'dessert' ? '30g' : '50g';
+    mealForm[cat].push({ name: food, g: defG });
+  }
+  renderMealRows();
   updateCopyPreview();
-  showToast(`「${food}」をセットしました`);
+  showToast(`「${food}」を追加しました`);
 }
 
 function updateCopyPreview() {
-  const main = document.getElementById('inMain').value.trim();
-  const side = document.getElementById('inSide').value.trim();
-  const dessert = document.getElementById('inDessert').value.trim();
-  const mainG = document.getElementById('selMainG').value;
-  const sideG = document.getElementById('selSideG').value;
-  const dessertG = document.getElementById('selDessertG').value;
-
+  const catMeta = [
+    { key: 'main', label: '主食' },
+    { key: 'side', label: 'おかず' },
+    { key: 'dessert', label: 'デザート' }
+  ];
   const lines = [];
-  if (main) lines.push(`主食：${main}${mainG!=='なし'?'（'+mainG+'）':''}`);
-  if (side) lines.push(`おかず：${side}${sideG!=='なし'?'（'+sideG+'）':''}`);
-  if (dessert) lines.push(`デザート：${dessert}${dessertG!=='なし'?'（'+dessertG+'）':''}`);
-  document.getElementById('copyPreviewLines').innerHTML = lines.join('<br>') || '未入力';
+  const namesForCopy = [];
 
-  const copyStr = [main, side, dessert].filter(Boolean).join(' ');
-  document.getElementById('copyResultText').textContent = copyStr || '（コピー対象なし）';
+  catMeta.forEach(c => {
+    const valid = mealForm[c.key].filter(r => r.name.trim());
+    if (valid.length) {
+      const joined = valid.map(r => `${r.name.trim()}${r.g && r.g !== 'なし' ? '（' + r.g + '）' : ''}`).join('・');
+      lines.push(`${c.label}：${joined}`);
+      valid.forEach(r => namesForCopy.push(r.name.trim()));
+    }
+  });
+
+  document.getElementById('copyPreviewLines').innerHTML = lines.join('<br>') || '未入力';
+  document.getElementById('copyResultText').textContent = namesForCopy.join(' ') || '（コピー対象なし）';
 }
 
 function copyMealText() {
@@ -1115,23 +1157,22 @@ function fallbackCopy(txt) {
 
 function saveMeal() {
   const ds = document.getElementById('mealDate').value || fmtDate(new Date());
-  const main = document.getElementById('inMain').value.trim();
-  const side = document.getElementById('inSide').value.trim();
-  const dessert = document.getElementById('inDessert').value.trim();
-  if (!main && !side && !dessert) return showToast('食べ物を入力してください');
-
-  state.meals.push({
-    date: ds, type: currentMealType,
-    main, mainG: document.getElementById('selMainG').value,
-    side, sideG: document.getElementById('selSideG').value,
-    dessert, dessertG: document.getElementById('selDessertG').value
+  const items = [];
+  ['main', 'side', 'dessert'].forEach(cat => {
+    mealForm[cat].forEach(r => {
+      const nm = r.name.trim();
+      if (nm) items.push({ cat, name: nm, g: r.g });
+    });
   });
-  [main, side, dessert].filter(Boolean).forEach(f => {
-    state.recentFoods = [f, ...state.recentFoods.filter(x => x !== f)];
+  if (!items.length) return showToast('食べ物を入力してください');
+
+  state.meals.push({ date: ds, type: currentMealType, items });
+  items.forEach(it => {
+    state.recentFoods = [it.name, ...state.recentFoods.filter(x => x !== it.name)];
   });
   persist();
   renderMealHistory();
-  showToast(`${currentMealType}を記録しました`);
+  showToast(`${currentMealType}（${items.length}品）を記録しました`);
 }
 
 function saveMilk() {
@@ -1147,7 +1188,7 @@ function saveMilk() {
 }
 
 // ==========================================
-// ④ ぴよログ風 タイムスケジュール（時間設定モーダル先出し）
+// ⑤ ぴよログ風 タイムスケジュール（「平日固定」「休日固定」なし）
 // ==========================================
 function ensureDaySchedule(ds) {
   if (state.schedules[ds]) return;
@@ -1158,10 +1199,10 @@ function ensureDaySchedule(ds) {
     { id: 's_bf',   time: '07:00', kind: 'meal', label: '朝食', note: '' }
   ];
   if (!isWeekend) {
-    items.push({ id: 's_go', time: '08:00', kind: 'school', label: '登園', note: '平日固定' });
-    items.push({ id: 's_back', time: '17:15', kind: 'school', label: '降園', note: '平日固定' });
+    items.push({ id: 's_go', time: '08:00', kind: 'school', label: '登園', note: '' });
+    items.push({ id: 's_back', time: '17:15', kind: 'school', label: '降園', note: '' });
   } else {
-    items.push({ id: 's_lunch', time: '12:00', kind: 'meal', label: '昼食', note: '休日固定' });
+    items.push({ id: 's_lunch', time: '12:00', kind: 'meal', label: '昼食', note: '' });
   }
   items.push(
     { id: 's_bath', time: '18:00', kind: 'bath', label: 'お風呂＋保湿', note: '' },
@@ -1225,7 +1266,6 @@ function renderSchedule() {
   }).join('');
 }
 
-// ④ おしっこ・うんち・保湿・ミルク等を押したら、まず時間設定モーダルを開く
 function openQuickTimeModal(kind) {
   editingSchedId = null;
   pendingQuickKind = (kind === 'custom') ? 'sleep' : kind;
@@ -1377,6 +1417,7 @@ document.getElementById('mealDate').value = selectedDateStr;
 document.getElementById('schedDate').value = selectedDateStr;
 document.getElementById('growDate').value = selectedDateStr;
 renderCalendar();
+renderMealRows();
 renderMealHistory();
 updateCopyPreview();
 renderSchedule();
